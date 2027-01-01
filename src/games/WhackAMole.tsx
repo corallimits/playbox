@@ -89,7 +89,7 @@ export default function WhackAMole() {
               transition: 'transform .12s, background .12s'
             }}
           >
-            {index === mole ? '🐹' : '·'}
+            {index === mole ? '◉' : '·'}
           </button>
         ))}
       </div>
