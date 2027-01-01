@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://playbox-corallimits-5919.vercel.app/sitemap.xml
