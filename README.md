@@ -35,3 +35,28 @@ The other catalogue entries are marked as coming soon. A title is not considered
 ## Deployment
 
 The current production build is deployed on Vercel. The first deployment was uploaded directly from source files; GitHub automatic deployment still needs the Vercel GitHub integration to be installed and the repository connected.
+
+
+## Monetization readiness
+
+Current status:
+- No advertising or tracking scripts are active.
+- A privacy policy is available at `/privacy.html` and linked from the arcade footer.
+- Search metadata, `robots.txt`, and an initial `sitemap.xml` are included.
+- No `ads.txt` file is published because there is no approved publisher ID yet.
+- No ad placements should be enabled until the site owner has an approved publisher account, has reviewed consent/privacy requirements for the target audience, and has tested placements without disrupting gameplay.
+
+Next steps:
+1. Connect the GitHub repository to Vercel so pushes to `main` deploy automatically. The Vercel GitHub integration is not installed yet.
+2. Add a real support/privacy contact method and update the privacy page.
+3. Verify the production domain in Google Search Console and submit `/sitemap.xml`.
+4. Review each playable game on mobile and desktop, then add original game instructions and useful landing-page content.
+5. Apply to Google AdSense only when the site has sufficient original, useful content and meets the current publisher policies.
+6. After approval, add the exact publisher-provided ad code and `ads.txt` record. Never use placeholder IDs, self-click ads, incentivized clicks, or purchased traffic.
+
+## Automation principles
+
+- Keep source code in GitHub and deploy from the production branch.
+- Use free tiers where available; do not enable paid services without explicit approval.
+- Review AI-generated content and code before publishing.
+- Keep analytics and advertising disabled until their configuration and privacy disclosures are correct.
