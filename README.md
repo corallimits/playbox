@@ -20,6 +20,7 @@ https://playbox-corallimits-5919.vercel.app
 - Tic-Tac-Toe — two-player local game, win/draw detection and restart.
 - Snake — keyboard/touch controls, food, collision and scoring.
 - Minesweeper — 9×9 board, 10 mines, flood reveal, right-click flags, win/loss and restart.
+- Whack-a-Mole — 20-second arcade round, quick target movement and locally saved best score.
 
 The other catalogue entries are marked as coming soon. A title is not considered complete until it has real game rules, responsive controls, score/progression where relevant, and tested restart/win/loss behavior.
 
