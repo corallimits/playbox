@@ -16,7 +16,8 @@ function writeBest(id:string,value:number):void {
  try { window.localStorage.setItem(STORAGE_PREFIX+'best:'+id,String(value)); } catch { /* Storage may be disabled or full; gameplay must continue. */ }
 }
 function Frame({children,score,restart,tip}:{children:React.ReactNode;score?:number;restart:()=>void;tip:string}) {
- const storageId=tip;\n const [best,setBest]=useState(()=>readBest(storageId));
+ const storageId=tip.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const [best,setBest]=useState(()=>readBest(storageId));
  useEffect(()=>{if(score===undefined)return;const next=Math.max(best,score);if(next!==best){setBest(next);writeBest(storageId,next)}},[score,best]);
  return <div className="gamebox"><div className="scores"><span>SCORE <b>{score??0}</b></span><span>BEST <b>{best}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
 }
