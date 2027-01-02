@@ -28,3 +28,44 @@ for (const game of games) {
     expect(pageErrors, `uncaught browser errors in ${game}`).toEqual([]);
   });
 }
+
+
+for (const game of games) {
+  test(`responsive layout and touch targets — ${game}`, async ({ page }) => {
+    const viewports = [
+      { width: 320, height: 640, label: 'small portrait' },
+      { width: 390, height: 844, label: 'mobile portrait' },
+      { width: 844, height: 390, label: 'mobile landscape' },
+      { width: 1280, height: 800, label: 'desktop' },
+    ];
+
+    for (const viewport of viewports) {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+      await page.goto('/');
+      await page.locator('.card').filter({ hasText: game }).click();
+      await expect(page.locator('.playtitle h1')).toHaveText(game);
+      await expect(page.locator('.gamebox').first()).toBeVisible();
+
+      const layout = await page.evaluate(() => {
+        const box = document.querySelector('.gamebox');
+        const rect = box?.getBoundingClientRect();
+        const controls = [...document.querySelectorAll('.gamebox .scores button, .gamebox .arrows button, .gamebox .action')];
+        return {
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          boxLeft: rect?.left ?? -1,
+          boxRight: rect?.right ?? Infinity,
+          undersizedControls: controls.filter(button => {
+            const r = button.getBoundingClientRect();
+            return r.width < 40 || r.height < 40;
+          }).length,
+        };
+      });
+
+      expect(layout.document, `horizontal overflow at ${viewport.label} for ${game}`).toBeLessThanOrEqual(layout.viewport);
+      expect(layout.boxLeft, `game panel starts outside viewport at ${viewport.label} for ${game}`).toBeGreaterThanOrEqual(0);
+      expect(layout.boxRight, `game panel ends outside viewport at ${viewport.label} for ${game}`).toBeLessThanOrEqual(layout.viewport + 1);
+      expect(layout.undersizedControls, `undersized primary controls at ${viewport.label} for ${game}`).toBe(0);
+    }
+  });
+}
