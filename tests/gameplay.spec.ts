@@ -16,13 +16,16 @@ test('Bubble Shooter accepts a shot and restart resets the board', async ({ page
   await expect(page.locator('.scores b')).toHaveText('0');
 });
 
-test('Paper.io keeps a multi-step trail active and restart resets score', async ({ page }) => {
+test('Paper.io captures enclosed territory and restart resets score', async ({ page }) => {
   await openGame(page, /Paper\.io Style Game/i);
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowDown');
-  await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.scores b')).toHaveText('23');
+  // Start inside the 3x3 home area, draw around one outside cell, then reconnect.
+  for (const direction of [
+    'ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowRight',
+    'ArrowUp', 'ArrowUp', 'ArrowLeft', 'ArrowLeft'
+  ]) {
+    await page.keyboard.press(direction);
+  }
+  await expect(page.locator('.scores b')).toHaveText('10');
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
 });
