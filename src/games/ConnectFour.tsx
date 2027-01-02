@@ -67,9 +67,9 @@ export default function ConnectFour() {
         <span>PLAYERS <b>2 players</b></span>
         <button onClick={reset}><RotateCcw size={15} /> Restart</button>
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 7, padding: 10, borderRadius: 14, background: '#2563a8', width: '100%', maxWidth: 490, margin: '0 auto', boxShadow: 'inset 0 3px 10px #102d5080' }}>
+      <div className="connect-board" style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 7, padding: 10, borderRadius: 14, background: '#2563a8', width: '100%', maxWidth: 490, margin: '0 auto', boxShadow: 'inset 0 3px 10px #102d5080' }}>
         {Array.from({ length: COLS }, (_, col) => (
-          <button key={col} type="button" aria-label={'Drop in column ' + (col + 1)} onClick={() => drop(col)} disabled={!!winner || draw || board[col] !== null}
+          <button className="connect-column" key={col} type="button" aria-label={'Drop in column ' + (col + 1)} onClick={() => drop(col)} disabled={!!winner || draw || board[col] !== null}
             style={{ border: 0, padding: 0, background: 'transparent', cursor: winner || draw || board[col] !== null ? 'default' : 'pointer', display: 'grid', gap: 7 }}>
             {Array.from({ length: ROWS }, (_, row) => {
               const index = row * COLS + col;
