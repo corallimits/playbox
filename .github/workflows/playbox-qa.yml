@@ -1,5 +1,9 @@
 name: Playbox browser QA
 
+concurrency:
+  group: playbox-qa-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [main, 'playbox/**']
