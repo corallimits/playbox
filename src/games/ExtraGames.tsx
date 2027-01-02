@@ -129,7 +129,7 @@ function Knife(){
  <div style={{display:'grid',placeItems:'center',padding:18}}>
  <div style={{width:210,height:210,borderRadius:'50%',background:'radial-gradient(circle,#c58b5d 0 68%,#70432f 69% 100%)',border:'9px solid #d49a65',position:'relative',transform:'rotate('+rotation+'deg)',boxShadow:'0 12px 28px #0005'}}>
  <div style={{position:'absolute',left:'50%',top:'50%',width:8,height:8,borderRadius:'50%',background:'#f7d6a2',transform:'translate(-50%,-50%)'}}/>
- {knives.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:5,height:82,background:'linear-gradient(90deg,#aeb9c9,#fff,#9aa7bb)',transformOrigin:'top center',transform:'rotate('+(a-rotation)+'deg)',borderRadius:4,boxShadow:'0 2px 4px #0008'}}/>)}
+ {knives.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:5,height:82,background:'linear-gradient(90deg,#aeb9c9,#fff,#9aa7bb)',transformOrigin:'top center',transform:'rotate('+a+'deg)',borderRadius:4,boxShadow:'0 2px 4px #0008'}}/>)}
  </div>
  <button className="action" onClick={throwKnife} disabled={over} style={{marginTop:20}}>Throw knife</button>
  {over&&<p className="win">Collision! {hits} successful throws. Restart to play again.</p>}
