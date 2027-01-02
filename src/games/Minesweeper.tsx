@@ -16,7 +16,7 @@ export default function Minesweeper() {
   const [lost, setLost] = useState(false);
   const [won, setWon] = useState(false);
   const [flags, setFlags] = useState(0);
-  const [flagMode, setFlagMode] = useState(false);
+  const [flagMode, setFlagMode] = useState(false);\n  const [firstMove, setFirstMove] = useState(false);
 
   const adjacent = useMemo(() => board.map((_, i) => {
     let count = 0;
@@ -28,7 +28,7 @@ export default function Minesweeper() {
   }), [board]);
 
   function reset() {
-    setBoard(makeBoard()); setLost(false); setWon(false); setFlags(0); setFlagMode(false);
+    setBoard(makeBoard()); setLost(false); setWon(false); setFlags(0); setFlagMode(false); setFirstMove(false);
   }
 
   function toggleFlag(index: number) {
@@ -44,7 +44,17 @@ export default function Minesweeper() {
     if (flagMode) { toggleFlag(index); return; }
     if (board[index].flag) return;
 
-    const next = board.map(cell => ({ ...cell }));
+    const source = firstMove ? board : makeBoard(index).map((cell, i) => ({ ...cell, flag: board[i].flag }));
+    const counts = source.map((_, i) => {
+      let count = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = i % SIZE + dx, y = Math.floor(i / SIZE) + dy;
+        if (x >= 0 && x < SIZE && y >= 0 && y < SIZE && source[y * SIZE + x].mine) count++;
+      }
+      return count;
+    });
+    const next = source.map(cell => ({ ...cell }));
+    setFirstMove(true);
     if (next[index].mine) {
       next.forEach(cell => { if (cell.mine) cell.open = true; });
       setBoard(next); setLost(true); return;
@@ -55,7 +65,7 @@ export default function Minesweeper() {
       const current = queue.pop()!;
       if (seen.has(current) || next[current].open || next[current].mine || next[current].flag) continue;
       seen.add(current); next[current].open = true;
-      if (adjacent[current] === 0) {
+      if (counts[current] === 0) {
         const x = current % SIZE, y = Math.floor(current / SIZE);
         for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
           const nx = x + dx, ny = y + dy;
