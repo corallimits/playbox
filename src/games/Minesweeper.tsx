@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Flag, RotateCcw } from 'lucide-react';
 
 const SIZE = 9;
@@ -23,13 +23,28 @@ function makeBoard(safeIndex?: number): Cell[] {
   return Array.from({ length: SIZE * SIZE }, (_, i) => ({ mine: mines.has(i), open: false, flag: false }));
 }
 
+const SAVE_KEY='playbox:minesweeper:v1';
+function loadSaved():{board:Cell[];lost:boolean;won:boolean;flags:number;firstMove:boolean}|null {
+  try {
+    const raw=window.localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const value=JSON.parse(raw);
+    if(value?.version!==1||!Array.isArray(value.board)||value.board.length!==SIZE*SIZE||
+      !value.board.every((cell:unknown)=>!!cell&&typeof cell==='object'&&
+        typeof (cell as Cell).mine==='boolean'&&typeof (cell as Cell).open==='boolean'&&typeof (cell as Cell).flag==='boolean')||
+      typeof value.lost!=='boolean'||typeof value.won!=='boolean'||
+      !Number.isSafeInteger(value.flags)||value.flags<0||value.flags>MINE_COUNT||
+      typeof value.firstMove!=='boolean')return null;
+    return {board:value.board, lost:value.lost, won:value.won, flags:value.flags, firstMove:value.firstMove};
+  } catch { return null; }
+}
 export default function Minesweeper() {
-  const [board, setBoard] = useState(makeBoard);
-  const [lost, setLost] = useState(false);
-  const [won, setWon] = useState(false);
-  const [flags, setFlags] = useState(0);
+  const [board, setBoard] = useState<Cell[]>(()=>loadSaved()?.board??makeBoard());
+  const [lost, setLost] = useState(()=>loadSaved()?.lost??false);
+  const [won, setWon] = useState(()=>loadSaved()?.won??false);
+  const [flags, setFlags] = useState(()=>loadSaved()?.flags??0);
   const [flagMode, setFlagMode] = useState(false);
-  const [firstMove, setFirstMove] = useState(false);
+  const [firstMove, setFirstMove] = useState(()=>loadSaved()?.firstMove??false);
+  useEffect(()=>{try{window.localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,board,lost,won,flags,firstMove}))}catch{/* Storage failure must not interrupt the puzzle. */}},[board,lost,won,flags,firstMove]);
 
   const adjacent = useMemo(() => board.map((_, i) => {
     let count = 0;
