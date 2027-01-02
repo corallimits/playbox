@@ -230,26 +230,28 @@ function Match3(){
 }
 function WaterSort(){
  const make=()=>{
+  // Reverse-scramble a solved board. Each inverse step leaves its source
+  // empty or showing the same colour, so the corresponding forward pour
+  // is legal. Reversing these steps gives a guaranteed solution.
   let tubes:number[][]=[0,1,2,3].map(v=>Array(4).fill(v)).concat([[]]);
   let previous:[number,number]|null=null;
-  for(let step=0;step<72;step++){
-   const moves:[number,number][]=[];
+  for(let step=0;step<64;step++){
+   const candidates:[number,number][]=[];
    for(let from=0;from<5;from++){
-    if(!tubes[from].length)continue;
-    const color=tubes[from][tubes[from].length-1];
+    const source=tubes[from];if(!source.length)continue;
+    const color=source[source.length-1];let run=1;
+    for(let i=source.length-2;i>=0&&source[i]===color;i--)run++;
+    if(source.length>1&&run===1)continue;
     for(let to=0;to<5;to++){
      if(from===to||tubes[to].length>=4)continue;
-     if(tubes[to].length&&tubes[to][tubes[to].length-1]!==color)continue;
      if(previous&&previous[0]===to&&previous[1]===from)continue;
-     moves.push([from,to]);
+     candidates.push([from,to]);
     }
    }
-   if(!moves.length)break;
-   const [from,to]=moves[rand(moves.length)],next=tubes.map(t=>[...t]);
+   if(!candidates.length)break;
+   const [from,to]=candidates[rand(candidates.length)],next=tubes.map(tube=>[...tube]);
    next[to].push(next[from].pop()!);tubes=next;previous=[from,to];
   }
-  const empty=tubes.findIndex(t=>t.length===0);
-  if(empty>=0&&empty!==4){const temp=tubes[4];tubes[4]=tubes[empty];tubes[empty]=temp}
   return tubes;
  };
  const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0),[history,H]=useState<number[][][]>([]);
@@ -265,7 +267,7 @@ function WaterSort(){
   S(null);
  }
  function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null)}
- return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([])}} tip="Tap a tube, then a destination. Pour one top layer onto the same colour or into an empty tube. Sort all four colours; undo a move if you get stuck.">
+ return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([])}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
  <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} aria-label={'Tube '+(i+1)+(sel===i?', selected':'')} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>
  <div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={undo} disabled={!history.length}>Undo move</button><span style={{color:'#aab4cf',alignSelf:'center',fontSize:12}}>UNDO {history.length}</span></div>
  {won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
