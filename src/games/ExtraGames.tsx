@@ -77,8 +77,7 @@ function Bubble(){
 }
 function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(12)*30;if(angle.some(v=>Math.abs(v-a)<25)){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
 function Sudoku(){
- const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9];
- const [b,B]=useState(puzzle),[sel,S]=useState(0);
+ const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9]; const [b,B]=useState(puzzle),[sel,S]=useState(0);
  function valid(board:number[]){
   for(let r=0;r<9;r++){const vals=board.slice(r*9,r*9+9).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
   for(let c=0;c<9;c++){const vals=Array.from({length:9},(_,r)=>board[r*9+c]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
@@ -93,7 +92,20 @@ function Sudoku(){
  {complete&&<p className="win">Puzzle solved correctly. Well done!</p>}
  </Frame>
 }
-function BlockBlast(){const [b,B]=useState(Array(64).fill(false)),[score,Q]=useState(0),[shape,S]=useState(0);function place(i:number){const x=i%8,y=Math.floor(i/8),cells=shape===0?[[0,0],[1,0],[0,1],[1,1]]:shape===1?[[0,0],[1,0],[2,0]]:[[0,0],[0,1],[0,2]];if(cells.some(([dx,dy])=>x+dx>7||y+dy>7||b[(y+dy)*8+x+dx]))return;const n=[...b];cells.forEach(([dx,dy])=>n[(y+dy)*8+x+dx]=true);for(let r=0;r<8;r++)if(n.slice(r*8,r*8+8).every(Boolean))n.fill(false,r*8,r*8+8);for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>n[r*8+c]).every(Boolean))for(let r=0;r<8;r++)n[r*8+c]=false;B(n);Q(v=>v+cells.length*10);S((shape+1)%3)}return <Frame score={score} restart={()=>{B(Array(64).fill(false));Q(0);S(0)}} tip="Place the next block on the board. Complete full rows or columns to clear them."><div style={{...gridStyle,gridTemplateColumns:'repeat(8,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>place(i)} style={{aspectRatio:'1',borderRadius:4,border:'1px solid #ffffff12',background:v?'#8b78e7':'#25324f'}}/>)}</div><p style={{textAlign:'center',color:'#aab4cf'}}>Next shape: {['Square','Line','Column'][shape]}</p></Frame>}
+function BlockBlast(){
+ const shapes=[[[0,0],[1,0],[0,1],[1,1]],[[0,0],[1,0],[2,0]],[[0,0],[0,1],[0,2]]];
+ const [b,B]=useState(Array(64).fill(false)),[score,Q]=useState(0),[shape,S]=useState(0),[dead,D]=useState(false);
+ function canPlace(board:boolean[],shapeId:number){return Array.from({length:64},(_,i)=>{const x=i%8,y=Math.floor(i/8);return shapes[shapeId].every(([dx,dy])=>x+dx<8&&y+dy<8&&!board[(y+dy)*8+x+dx])}).some(Boolean)}
+ function place(i:number){if(dead)return;const x=i%8,y=Math.floor(i/8),cells=shapes[shape];if(cells.some(([dx,dy])=>x+dx>7||y+dy>7||b[(y+dy)*8+x+dx]))return;const n=[...b];cells.forEach(([dx,dy])=>n[(y+dy)*8+x+dx]=true);
+  for(let r=0;r<8;r++)if(n.slice(r*8,r*8+8).every(Boolean))n.fill(false,r*8,r*8+8);
+  for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>n[r*8+c]).every(Boolean))for(let r=0;r<8;r++)n[r*8+c]=false;
+  const next=(shape+1)%3;B(n);Q(v=>v+cells.length*10);S(next);if(!canPlace(n,next))D(true);
+ }
+ return <Frame score={score} restart={()=>{B(Array(64).fill(false));Q(0);S(0);D(false)}} tip="Place each block on the grid. Complete full rows or columns to clear them. The round ends when the next shape has no legal placement.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(8,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} disabled={dead} onClick={()=>place(i)} aria-label={'Board cell '+(i+1)} style={{aspectRatio:'1',borderRadius:4,border:'1px solid #ffffff12',background:v?'#8b78e7':'#25324f'}}/>)}</div>
+ <p style={{textAlign:'center',color:'#aab4cf'}}>Next shape: {['Square','Line','Column'][shape]}</p>{dead&&<p className="win">No room for the next block. Game over — score {score}.</p>}
+ </Frame>
+}
 function WordSearch(){ const words=['CAT','SUN','MAP'],letters=['C','A','T','Q','R','S','U','N','P','M','A','P','D','E','F','G'];
  const [found,F]=useState<string[]>([]),[pick,P]=useState<number[]>([]);
  function choose(i:number){if(pick.includes(i))return;
@@ -157,8 +169,7 @@ function Merge(){
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
  function addTile(){const empty=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;const n=[...b];n[empty[rand(empty.length)]]=Math.random()<.9?2:4;B(n)}
  function choose(i:number){if(!b[i]){S(null);return}if(sel===null){S(i);return}if(sel===i){S(null);return}
-  const adjacent=Math.abs(Math.floor(sel/4)-Math.floor(i/4))+Math.abs(sel%4-i%4)===1;
-  if(adjacent&&b[sel]===b[i]){const n=[...b],value=n[sel]*2;n[sel]=value;n[i]=0;B(n);Q(v=>v+value);S(null)}else S(i)
+  const adjacent=Math.abs(Math.floor(sel/4)-Math.floor(i/4))+Math.abs(sel%4-i%4)===1;  if(adjacent&&b[sel]===b[i]){const n=[...b],value=n[sel]*2;n[sel]=value;n[i]=0;B(n);Q(v=>v+value);S(null)}else S(i)
  }
  return <Frame score={score} restart={()=>{B(initial());S(null);Q(0)}} tip="Select a numbered tile, then an adjacent tile with the same value. They merge into a doubled tile. Add new tiles to keep playing."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Cell '+(i+1)+(v?', '+v:' empty')} style={{height:65,...btn,background:sel===i?'#a18be8':v?'#7968ba':'#1c2944',border:sel===i?'2px solid #fff':'1px solid #ffffff25',fontSize:20}}>{v||''}</button>)}</div><div style={{textAlign:'center'}}><button className="action" onClick={addTile} disabled={b.every(Boolean)}>Add tile</button></div></Frame>
 }
