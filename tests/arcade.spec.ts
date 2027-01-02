@@ -10,26 +10,21 @@ const games = [
 ];
 
 for (const game of games) {
-  test(`desktop: opens and remains interactive — ${game}`, async ({ page }) => {
+  test(`opens and remains interactive — ${game}`, async ({ page }) => {
     const pageErrors: string[] = [];
     page.on('pageerror', error => pageErrors.push(error.message));
     await page.goto('/');
     await page.locator('.card').filter({ hasText: game }).click();
     await expect(page.locator('.playtitle h1')).toHaveText(game);
     await expect(page.locator('.playpage .gamebox').first()).toBeVisible();
-    await expect(page.locator('.playpage button').first()).toBeVisible();
-    await page.locator('.playpage .gamebox button').first().click();
+    const controls = page.locator('.playpage .gamebox button');
+    await expect(controls.first()).toBeVisible();
+    await controls.first().click();
     await expect(page.locator('.playtitle h1')).toHaveText(game);
+    if ((page.viewportSize()?.width ?? 1200) <= 500) {
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      expect(overflow, `horizontal overflow in ${game}`).toBe(false);
+    }
     expect(pageErrors, `uncaught browser errors in ${game}`).toEqual([]);
-  });
-
-  test(`mobile: opens and fits viewport — ${game}`, async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-    await page.locator('.card').filter({ hasText: game }).click();
-    await expect(page.locator('.playtitle h1')).toHaveText(game);
-    await expect(page.locator('.playpage .gamebox').first()).toBeVisible();
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-    expect(overflow, `horizontal overflow in ${game}`).toBe(false);
   });
 }
