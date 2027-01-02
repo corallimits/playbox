@@ -34,9 +34,9 @@ export default function WhackAMole() {
         while (next === current) next = Math.floor(Math.random() * 9);
         return next;
       });
-    }, 620);
+    }, Math.max(260, 620 - score * 9));
     return () => window.clearInterval(hop);
-  }, [active]);
+  }, [active, score]);
 
   function start() {
     setScore(0);
