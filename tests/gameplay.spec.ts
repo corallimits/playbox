@@ -307,7 +307,7 @@ test('Idle Clicker restores coins and upgrade power after refresh', async ({ pag
   await page.reload();
   await page.getByRole('button', { name: /Idle Clicker/i }).click();
   await expect(page.locator('.scores span:first-child b')).toHaveText('0');
-  await expect(page.locator('.gamebox button').first()).toHaveText('+2');
+  await expect(page.getByRole('button', { name: '+2', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '+2', exact: true }).click();
   await expect(page.locator('.scores span:first-child b')).toHaveText('2');
 });
