@@ -301,15 +301,15 @@ test('Idle Clicker restores coins and upgrade power after refresh', async ({ pag
   await openGame(page, /Idle Clicker/i);
   const core = page.getByRole('button', { name: '+1', exact: true });
   for (let i = 0; i < 10; i++) await core.click();
-  await expect(page.getByText('10 coins')).toBeVisible();
+  await expect(page.locator('.scores span:first-child b')).toHaveText('10');
   await page.getByRole('button', { name: /Upgrade tap/ }).click();
   await expect(page.getByRole('button', { name: '+2', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /Idle Clicker/i }).click();
-  await expect(page.getByText('0 coins')).toBeVisible();
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
   await expect(page.locator('.gamebox button').first()).toHaveText('+2');
   await page.getByRole('button', { name: '+2', exact: true }).click();
-  await expect(page.getByText('2 coins')).toBeVisible();
+  await expect(page.locator('.scores span:first-child b')).toHaveText('2');
 });
 
 test('Idle Clicker remains playable when browser storage throws', async ({ page }) => {
