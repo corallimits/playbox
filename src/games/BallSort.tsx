@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 const COLORS = ['coral', 'blue', 'gold', 'green'];
@@ -49,12 +49,24 @@ function isSolved(board: Board): boolean {
   return board.every(tube => tube.length === 0 || (tube.length === 4 && tube.every(ball => ball === tube[0])));
 }
 
+const SAVE_KEY='playbox:ball-sort:v1';
+function loadSaved():{board:Board;moves:number;history:Board[]}|null {
+  try {
+    const raw=window.localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const value=JSON.parse(raw);
+    const validBoard=(candidate:unknown):candidate is Board=>Array.isArray(candidate)&&candidate.length===5&&candidate.every(tube=>Array.isArray(tube)&&tube.length<=4&&tube.every(ball=>COLORS.includes(ball)));
+    if(value?.version!==1||!validBoard(value.board)||!Number.isSafeInteger(value.moves)||value.moves<0||!Array.isArray(value.history)||value.history.length>500||!value.history.every(validBoard))return null;
+    return {board:value.board,moves:value.moves,history:value.history};
+  } catch { return null; }
+}
 export default function BallSort() {
-  const [board, setBoard] = useState<Board>(newBoard);
+  const [board, setBoard] = useState<Board>(()=>loadSaved()?.board??newBoard());
   const [selected, setSelected] = useState<number | null>(null);
-  const [moves, setMoves] = useState(0);
-  const [history, setHistory] = useState<Board[]>([]);
+  const [moves, setMoves] = useState(()=>loadSaved()?.moves??0);
+  const [history, setHistory] = useState<Board[]>(()=>loadSaved()?.history??[]);
   const [message, setMessage] = useState('');
+
+  useEffect(()=>{try{window.localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,board,moves,history:history.slice(-500)}))}catch{/* Keep gameplay available when storage is blocked or full. */}},[board,moves,history]);
 
   function reset() {
     setBoard(newBoard());
