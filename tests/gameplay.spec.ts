@@ -299,16 +299,16 @@ test('Minesweeper restores revealed cells after refresh', async ({ page }) => {
 
 test('Idle Clicker restores coins and upgrade power after refresh', async ({ page }) => {
   await openGame(page, /Idle Clicker/i);
-  const core = page.locator('.gamebox button').first();
+  const core = page.getByRole('button', { name: '+1', exact: true });
   for (let i = 0; i < 10; i++) await core.click();
   await expect(page.getByText('10 coins')).toBeVisible();
   await page.getByRole('button', { name: /Upgrade tap/ }).click();
-  await expect(page.locator('.gamebox button').first()).toHaveText('+2');
+  await expect(page.getByRole('button', { name: '+2', exact: true })).toBeVisible();
   await page.reload();
   await page.getByRole('button', { name: /Idle Clicker/i }).click();
   await expect(page.getByText('0 coins')).toBeVisible();
   await expect(page.locator('.gamebox button').first()).toHaveText('+2');
-  await page.locator('.gamebox button').first().click();
+  await page.getByRole('button', { name: '+2', exact: true }).click();
   await expect(page.getByText('2 coins')).toBeVisible();
 });
 
@@ -318,7 +318,7 @@ test('Idle Clicker remains playable when browser storage throws', async ({ page 
     Storage.prototype.setItem = () => { throw new Error('storage unavailable'); };
   });
   await openGame(page, /Idle Clicker/i);
-  await page.locator('.gamebox button').first().click();
+  await page.getByRole('button', { name: '+1', exact: true }).click();
   await expect(page.getByText('1 coins')).toBeVisible();
 });
 
