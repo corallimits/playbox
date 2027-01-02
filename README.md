@@ -18,7 +18,8 @@ https://playbox-corallimits-5919.vercel.app
 - 2048 Puzzle — keyboard arrows and touch swipes, score and local best.
 - Memory Match — matching pairs, move counter and restart.
 - Tic-Tac-Toe — two-player local game, win/draw detection and restart.
-- Connect Four — two-player drop-column gameplay, four-in-a-row detection and restart.\n- Ball Sort — touch-friendly colour sorting, move counter, undo and restart.
+- Connect Four — two-player drop-column gameplay, four-in-a-row detection and restart.
+- Ball Sort — touch-friendly colour sorting, move counter, undo and restart.
 - Snake — keyboard/touch controls, food, collision and scoring.
 - Minesweeper — 9×9 board, 10 mines, flood reveal, tap/right-click flagging, win/loss and restart.
 - Whack-a-Mole — 20-second arcade round, quick target movement and locally saved best score.
