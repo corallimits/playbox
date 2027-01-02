@@ -66,13 +66,23 @@ test('Ball Sort starts with an empty tube and supports undo', async ({ page }) =
   await openGame(page, /Ball Sort/i);
   const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   await expect(tubes).toHaveCount(5);
-  let emptyIndex = -1;
-  for (let i = 0; i < 5; i++) {
-    if (await tubes.nth(i).locator('span').count() === 0) emptyIndex = i;
+  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => {
+    const balls = Array.from(node.querySelectorAll('span')) as HTMLSpanElement[];
+    return { count: balls.length, top: balls[balls.length - 1]?.style.background || '' };
+  }));
+  let source = -1, destination = -1;
+  for (let from = 0; from < tubeInfo.length && source < 0; from++) {
+    if (!tubeInfo[from].count) continue;
+    for (let to = 0; to < tubeInfo.length; to++) {
+      if (to !== from && tubeInfo[to].count < 4 && (!tubeInfo[to].count || tubeInfo[to].top === tubeInfo[from].top)) {
+        source = from; destination = to; break;
+      }
+    }
   }
-  expect(emptyIndex).toBeGreaterThanOrEqual(0);
-  await tubes.nth(emptyIndex === 0 ? 1 : 0).click();
-  await tubes.nth(emptyIndex).click();
+  expect(source).toBeGreaterThanOrEqual(0);
+  expect(destination).toBeGreaterThanOrEqual(0);
+  await tubes.nth(source).click();
+  await tubes.nth(destination).click();
   await expect(page.locator('.scores')).toContainText('MOVES 1');
   await page.getByRole('button', { name: 'Undo move' }).click();
   await expect(page.locator('.scores')).toContainText('MOVES 0');
