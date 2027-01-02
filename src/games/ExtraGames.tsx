@@ -60,12 +60,84 @@ function Sudoku(){
  </Frame>
 }
 function BlockBlast(){const [b,B]=useState(Array(64).fill(false)),[score,Q]=useState(0),[shape,S]=useState(0);function place(i:number){const x=i%8,y=Math.floor(i/8),cells=shape===0?[[0,0],[1,0],[0,1],[1,1]]:shape===1?[[0,0],[1,0],[2,0]]:[[0,0],[0,1],[0,2]];if(cells.some(([dx,dy])=>x+dx>7||y+dy>7||b[(y+dy)*8+x+dx]))return;const n=[...b];cells.forEach(([dx,dy])=>n[(y+dy)*8+x+dx]=true);for(let r=0;r<8;r++)if(n.slice(r*8,r*8+8).every(Boolean))n.fill(false,r*8,r*8+8);for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>n[r*8+c]).every(Boolean))for(let r=0;r<8;r++)n[r*8+c]=false;B(n);Q(v=>v+cells.length*10);S((shape+1)%3)}return <Frame score={score} restart={()=>{B(Array(64).fill(false));Q(0);S(0)}} tip="Place the next block on the board. Complete full rows or columns to clear them."><div style={{...gridStyle,gridTemplateColumns:'repeat(8,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>place(i)} style={{aspectRatio:'1',borderRadius:4,border:'1px solid #ffffff12',background:v?'#8b78e7':'#25324f'}}/>)}</div><p style={{textAlign:'center',color:'#aab4cf'}}>Next shape: {['Square','Line','Column'][shape]}</p></Frame>}
-function WordSearch(){const words=['CAT','SUN','MAP'];const letters=['C','A','T','Q','R','S','U','N','P','M','A','P','D','E','F','G'];const [found,F]=useState<string[]>([]),[pick,P]=useState<number[]>([]);function choose(i:number){const n=[...pick,i];P(n);const s=n.map(j=>letters[j]).join('');const word=words.find(w=>w===s);if(word){F(v=>[...v,word]);P([])}else if(words.every(w=>!w.startsWith(s)))P([i])}return <Frame score={found.length} restart={()=>{F([]);P([])}} tip="Find CAT, SUN and MAP in the letter grid. Select their letters in order."><div style={{display:'flex',justifyContent:'center',gap:12,margin:12,color:'#b6c3df'}}>Find: {words.map(w=><b key={w} style={{color:found.includes(w)?'#82e0bd':'#fff',textDecoration:found.includes(w)?'line-through':'none'}}>{w}</b>)}</div><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:300}}>{letters.map((v,i)=><button key={i} onClick={()=>choose(i)} style={{height:58,...btn,background:pick.includes(i)?'#7664d4':'#263654',fontSize:20}}>{v}</button>)}</div></Frame>}
+function WordSearch(){
+ const words=['CAT','SUN','MAP'];
+ const letters=['C','A','T','Q','R','S','U','N','P','M','A','P','D','E','F','G'];
+ const [found,F]=useState<string[]>([]),[pick,P]=useState<number[]>([]);
+ function choose(i:number){
+  if(pick.includes(i))return;
+  if(pick.length){
+   const last=pick[pick.length-1],adjacent=Math.abs(Math.floor(last/4)-Math.floor(i/4))+Math.abs(last%4-i%4)===1;
+   if(!adjacent){P([]);if(letters[i]===words.find(w=>!found.includes(w))?.[0])P([i]);return}
+  }
+  const next=[...pick,i],s=next.map(j=>letters[j]).join('');
+  const word=words.find(w=>w===s&&!found.includes(w));
+  if(word){F(v=>[...v,word]);P([])}
+  else if(words.some(w=>w.startsWith(s)))P(next);
+  else P(letters[i]===words.find(w=>!found.includes(w))?.[0]?[i]:[]);
+ }
+ return <Frame score={found.length} restart={()=>{F([]);P([])}} tip="Find CAT, SUN and MAP by selecting neighbouring letters in sequence. Wrong paths reset automatically."><div style={{display:'flex',justifyContent:'center',gap:12,margin:12,color:'#b6c3df'}}>Find: {words.map(w=><b key={w} style={{color:found.includes(w)?'#82e0bd':'#fff',textDecoration:found.includes(w)?'line-through':'none'}}>{w}</b>)}</div><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:300}}>{letters.map((v,i)=><button key={i} onClick={()=>choose(i)} style={{height:58,...btn,background:pick.includes(i)?'#7664d4':'#263654',fontSize:20}}>{v}</button>)}</div>{found.length===3&&<p className="win">All words found!</p>}</Frame>
+}
 function Mahjong(){const symbols=['竹','日','月','山','水','花','風','鳥'];const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);function choose(i:number){if(pick===null){P(i);return}if(pick===i){P(null);return}if(tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1)}P(null)}return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="Match identical open tiles. Clear all pairs to finish the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!v} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?1:0.08}}>{v}</button>)}</div>{score===8&&<p className="win">All tiles cleared!</p>}</Frame>}
 function Doodle(){const [height,H]=useState(0),[over,O]=useState(false);function jump(){if(over)return;H(v=>v+Math.max(1,rand(4)+1));if(height>45)O(true)}return <Frame score={height} restart={()=>{H(0);O(false)}} tip="Tap Bounce to jump between platforms. Keep climbing; missing a platform ends the run."><div style={{height:250,position:'relative',background:'linear-gradient(#273a60,#17243e)',borderRadius:12,overflow:'hidden'}}><div style={{position:'absolute',bottom:30,left:'20%',right:'20%',height:9,background:'#81d5ae',borderRadius:8}}/><div style={{position:'absolute',bottom:50+height*3,left:'50%',fontSize:28,transition:'bottom .2s'}}>●</div><div style={{position:'absolute',top:12,left:12,color:'#b5c2dd'}}>HEIGHT {height*10} m</div></div><div style={{textAlign:'center',marginTop:12}}><button className="action" onClick={jump}>Bounce</button></div>{over&&<p className="win">You fell. Height: {height*10} m.</p>}</Frame>}
-function Match3(){const make=()=>Array.from({length:36},()=>rand(5));const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);function choose(i:number){if(sel===null){S(i);return}if(Math.abs(Math.floor(sel/6)-Math.floor(i/6))+Math.abs(sel%6-i%6)!==1){S(i);return}const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];let cleared:number[]=[];for(let r=0;r<6;r++)for(let c=0;c<6;c++){const k=r*6+c;if(c<4&&n[k]===n[k+1]&&n[k]===n[k+2])cleared.push(k,k+1,k+2);if(r<4&&n[k]===n[k+6]&&n[k]===n[k+12])cleared.push(k,k+6,k+12)}if(cleared.length){cleared.forEach(k=>n[k]=rand(5));Q(v=>v+cleared.length*10)}B(n);S(null)}return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Swap adjacent gems. Match three or more in a row or column to score points."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>}
+function Match3(){
+ const make=()=>Array.from({length:36},()=>rand(5));
+ const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
+ function findMatches(board:number[]){
+  const found=new Set<number>();
+  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
+   const k=r*6+c;
+   if(c<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){
+    let end=c+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;
+    for(let x=c;x<=end;x++)found.add(r*6+x);
+   }
+   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){
+    let end=r+2;while(end+1<6&&board[(end+1)*6+c]===board[k])end++;
+    for(let y=r;y<=end;y++)found.add(y*6+c);
+   }
+  }
+  return found;
+ }
+ function choose(i:number){
+  if(sel===null){S(i);return}
+  if(sel===i){S(null);return}
+  if(Math.abs(Math.floor(sel/6)-Math.floor(i/6))+Math.abs(sel%6-i%6)!==1){S(i);return}
+  const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];
+  let cleared=findMatches(n);
+  if(!cleared.size){S(null);return}
+  let gained=0,rounds=0;
+  while(cleared.size&&rounds<20){
+   gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
+   for(let c=0;c<6;c++){
+    const remaining:number[]=[];
+    for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);
+    for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5);
+   }
+   cleared=findMatches(n);rounds++;
+  }
+  B(n);Q(v=>v+gained);S(null);
+ }
+ return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
+}
 function WaterSort(){const make=()=>{const a=shuffle(palette.slice(0,4).flatMap((_,i)=>Array(4).fill(i)));return [a.slice(0,4),a.slice(4,8),a.slice(8,12),a.slice(12,16),[]]};const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);function choose(i:number){if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
-function Merge(){const [b,B]=useState(()=>{const a=Array(16).fill(0);a[5]=2;a[10]=2;return a}),[score,Q]=useState(0);function move(){const n=[...b];const i=rand(16),j=rand(16);if(n[i]&&n[i]===n[j]){n[i]*=2;n[j]=0;Q(s=>s+n[i])}else if(!n[i])n[i]=2;else n[j]=2;B(n)}return <Frame score={score} restart={()=>{const a=Array(16).fill(0);a[5]=2;a[10]=2;B(a);Q(0)}} tip="Choose two equal tiles to merge them into a larger number. Fill the board carefully."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{b.map((v,i)=><button key={i} onClick={()=>{if(!v)return;const j=b.findIndex((x,k)=>k!==i&&x===v);if(j>=0){const n=[...b];n[i]*=2;n[j]=0;B(n);Q(s=>s+n[i])}}} style={{height:65,...btn,background:v?'#7968ba':'#1c2944',fontSize:20}}>{v||''}</button>)}</div><div style={{textAlign:'center'}}><button className="action" onClick={move}>Add tile</button></div></Frame>}
+function Merge(){
+ const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[10]=2;return a};
+ const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
+ function addTile(){
+  const empty=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;
+  const n=[...b];n[empty[rand(empty.length)]]=Math.random()<.9?2:4;B(n);
+ }
+ function choose(i:number){
+  if(!b[i]){S(null);return}
+  if(sel===null){S(i);return}
+  if(sel===i){S(null);return}
+  const adjacent=Math.abs(Math.floor(sel/4)-Math.floor(i/4))+Math.abs(sel%4-i%4)===1;
+  if(adjacent&&b[sel]===b[i]){
+   const n=[...b],value=n[sel]*2;n[sel]=value;n[i]=0;B(n);Q(v=>v+value);S(null);
+  }else S(i);
+ }
+ return <Frame score={score} restart={()=>{B(initial());S(null);Q(0)}} tip="Select a numbered tile, then an adjacent tile with the same value. They merge into a doubled tile. Add new tiles to keep playing."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Cell '+(i+1)+(v?', '+v:' empty')} style={{height:65,...btn,background:sel===i?'#a18be8':v?'#7968ba':'#1c2944',border:sel===i?'2px solid #fff':'1px solid #ffffff25',fontSize:20}}>{v||''}</button>)}</div><div style={{textAlign:'center'}}><button className="action" onClick={addTile} disabled={b.every(Boolean)}>Add tile</button></div></Frame>
+}
 function Runner(){
  const [lane,L]=useState(1),[obs,O]=useState({step:2,lane:rand(3)}),[score,Q]=useState(0),[dead,D]=useState(false);
  useEffect(()=>{if(dead)return;const t=window.setInterval(()=>O(v=>{if(v.step>0)return {...v,step:v.step-1};if(lane===v.lane)D(true);else Q(s=>s+1);return {step:2,lane:rand(3)}}),520);return()=>window.clearInterval(t)},[dead,lane]);
