@@ -137,10 +137,14 @@ function Mahjong(){
  const symbols=['竹','日','月','山','水','花','風','鳥'];
  const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
  function open(i:number){return !!tiles[i]&&(i%4===0||!tiles[i-1]||i%4===3||!tiles[i+1])}
- function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1)}P(null)}
- const remaining=tiles.filter(Boolean).length;
- return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="Match identical tiles that have at least one open horizontal side. Clear all pairs to finish.">
+ function hasPair(board:string[]){for(let i=0;i<board.length;i++)if(board[i]&&openOn(board,i))for(let j=i+1;j<board.length;j++)if(board[i]===board[j]&&openOn(board,j))return true;return false}
+ function openOn(board:string[],i:number){return !!board[i]&&(i%4===0||!board[i-1]||i%4===3||!board[i+1])}
+ function reshuffle(board:string[]){const remaining=shuffle(board.filter(Boolean));const next=Array(16).fill('');let k=0;for(let i=0;i<16;i++)if(board[i])next[i]=remaining[k++];return next}
+ function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1);P(null);return}P(i)}
+ const remaining=tiles.filter(Boolean).length,stuck=remaining>0&&!hasPair(tiles);
+ return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="A tile is playable when its left or right side is open. Match two identical playable tiles. If no pair is available, shuffle the remaining tiles.">
  <div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!open(i)} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?(open(i)?1:.45):0.08,border:pick===i?'3px solid #fff':'1px solid #ffffff25'}}>{v}</button>)}</div>
+ {stuck&&<div style={{textAlign:'center'}}><p className="win">No matching open pair remains.</p><button className="action" onClick={()=>{T(reshuffle(tiles));P(null)}}>Shuffle remaining tiles</button></div>}
  {remaining===0&&<p className="win">All tiles cleared!</p>}
  </Frame>
 }
@@ -189,7 +193,28 @@ function Match3(){
  }
  return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
 }
-function WaterSort(){const make=()=>{const a=shuffle(palette.slice(0,4).flatMap((_,i)=>Array(4).fill(i)));return [a.slice(0,4),a.slice(4,8),a.slice(8,12),a.slice(12,16),[]]};const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
+function WaterSort(){
+ const make=()=>{
+  let tubes:number[][]=[0,1,2,3].map(v=>Array(4).fill(v)).concat([[]]);
+  let previous:[number,number]|null=null;
+  for(let step=0;step<72;step++){
+   const moves:[number,number][]=[];
+   for(let from=0;from<5;from++){
+    if(!tubes[from].length)continue;
+    const color=tubes[from][tubes[from].length-1];
+    for(let to=0;to<5;to++){
+     if(from===to||tubes[to].length>=4)continue;
+     if(tubes[to].length&&tubes[to][tubes[to].length-1]!==color)continue;
+     if(previous&&previous[0]===to&&previous[1]===from)continue;
+     moves.push([from,to]);
+    }
+   }
+   if(!moves.length)break;
+   const [from,to]=moves[rand(moves.length)],next=tubes.map(t=>[...t]);
+   next[to].push(next[from].pop()!);tubes=next;previous=[from,to];
+  }
+  return tubes;
+ };const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
 function Merge(){
  const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[6]=2;return a};
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
