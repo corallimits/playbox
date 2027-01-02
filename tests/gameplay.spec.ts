@@ -13,7 +13,7 @@ test('Bubble Shooter accepts a shot and restart resets the board', async ({ page
   await page.getByRole('button', { name: 'Shoot into column 1' }).first().click();
   await expect(left).not.toHaveText(before || '');
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Paper.io captures enclosed territory and restart resets score', async ({ page }) => {
@@ -25,17 +25,17 @@ test('Paper.io captures enclosed territory and restart resets score', async ({ p
   ]) {
     await page.keyboard.press(direction);
   }
-  await expect(page.locator('.scores b')).toHaveText('10');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('10');
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Block Blast places a block and awards its placement score', async ({ page }) => {
   await openGame(page, /Block Blast/i);
   await page.getByRole('button', { name: 'Board cell 1', exact: true }).click();
-  await expect(page.locator('.scores b')).toHaveText('40');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('40');
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Water Sort allows a legal pour and undo', async ({ page }) => {
@@ -59,26 +59,26 @@ test('Water Sort allows a legal pour and undo', async ({ page }) => {
   expect(destination).toBeGreaterThanOrEqual(0);
   await tubes.nth(source).click();
   await tubes.nth(destination).click();
-  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
   await page.getByRole('button', { name: 'Undo move' }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Brick Breaker scores a real brick collision and restart resets the round', async ({ page }) => {
   await openGame(page, /Brick Breaker/i);
   await page.keyboard.press('ArrowRight');
-  await expect.poll(async () => Number(await page.locator('.scores b').textContent())).toBeGreaterThan(0);
+  await expect.poll(async () => Number(await page.locator('.scores span:first-child b').textContent())).toBeGreaterThan(0);
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Merge Numbers starts with a legal adjacent merge and scores it', async ({ page }) => {
   await openGame(page, /Merge Numbers/i);
   await page.getByRole('button', { name: /Cell 6, 2/ }).click();
   await page.getByRole('button', { name: /Cell 7, 2/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('4');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('4');
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 
@@ -145,38 +145,38 @@ test('Color Switch matches the target after rotating and scores the streak', asy
   await openGame(page, /Color Switch/i);
   await page.getByRole('button', { name: 'Rotate right' }).click();
   await page.getByRole('button', { name: 'TAP' }).click();
-  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
   await expect(page.getByText(/STREAK 1/)).toBeVisible();
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Helix Jump accepts an aligned drop and rejects a misaligned one', async ({ page }) => {
   await openGame(page, /Helix Jump/i);
   await page.getByRole('button', { name: 'Rotate right' }).click();
   await page.getByRole('button', { name: 'Drop', exact: true }).click();
-  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
   await page.getByRole('button', { name: 'Drop', exact: true }).click();
   await expect(page.getByText(/Crash!/i)).toBeVisible();
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Tower Stack trims a successful overlap and awards a level', async ({ page }) => {
   await openGame(page, /Tower Stack/i);
   await page.getByRole('button', { name: 'Drop block' }).click();
-  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
   await expect(page.getByText(/LEVEL 2/)).toBeVisible();
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('Knife Hit sticks the first knife and increments the hit score', async ({ page }) => {
   await openGame(page, /Knife Hit/i);
   await page.getByRole('button', { name: 'Throw knife' }).click();
-  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
   await page.getByRole('button', { name: /Restart/ }).click();
-  await expect(page.locator('.scores b')).toHaveText('0');
+  await expect(page.locator('.scores span:first-child b')).toHaveText('0');
 });
 
 test('2048 restores a validated saved board and score after refresh', async ({ page }) => {
