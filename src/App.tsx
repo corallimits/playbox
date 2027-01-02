@@ -55,8 +55,8 @@ function Memory(){
   if(locked||done.length===16||open.includes(i)||done.includes(i))return;
   if(open.length===0){setOpen([i]);return}
   const first=open[0],matched=cards[first]===cards[i];
-  setOpen([first,i]);setMoves(n=>n+1);setLocked(true);
-  if(matched)setDone(d=>[...d,first,i]);
+  setOpen([first,i]);setMoves((n:number)=>n+1);setLocked(true);
+  if(matched)setDone((d:number[])=>[...d,first,i]);
   timer.current=window.setTimeout(()=>{setOpen([]);setLocked(false);timer.current=undefined},matched?420:850);
  }
  return <div className="gamebox"><div className="scores"><span>MOVES <b>{moves}</b></span><span>PAIRS <b>{done.length/2}/8</b></span><button onClick={reset}><RotateCcw size={15}/> Restart</button></div><div className="memory">{cards.map((card,i)=><button key={i} onClick={()=>flip(i)} disabled={locked||done.includes(i)} className={open.includes(i)||done.includes(i)?'face up':'face'} aria-label={done.includes(i)?'Matched pair':open.includes(i)?'Revealed card':'Hidden card'}>{open.includes(i)||done.includes(i)?card:'?'}</button>)}</div>{done.length===16&&<p className="win">All pairs found. Nicely done!</p>}<p className="tip">Flip two cards per turn. Remember their positions; matched pairs stay visible. Finish all 8 pairs to win.</p></div>
