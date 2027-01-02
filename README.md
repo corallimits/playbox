@@ -1,6 +1,6 @@
 # Playbox
 
-Playbox is a responsive browser arcade built with React, TypeScript and Vite. Players can browse games without downloading anything or creating an account.
+Playbox is a responsive browser arcade built with React, TypeScript and Vite. All 30 catalogue entries now open playable game experiences. Players can browse games without downloading anything or creating an account.
 
 ## Live site
 
@@ -13,48 +13,60 @@ https://playbox-corallimits-5919.vercel.app
 - `npm run dev`
 - `npm run build`
 
-## Current playable games
+## Playable games
 
-- 2048 Puzzle — keyboard arrows and touch swipes, score and local best.
-- Memory Match — matching pairs, move counter and restart.
-- Tic-Tac-Toe — two-player local game, win/draw detection and restart.
-- Connect Four — two-player drop-column gameplay, four-in-a-row detection and restart.
-- Ball Sort — touch-friendly colour sorting, move counter, undo and restart.
-- Snake — keyboard/touch controls, food, collision and scoring.
-- Minesweeper — 9×9 board, 10 mines, flood reveal, tap/right-click flagging, win/loss and restart.
-- Whack-a-Mole — 20-second arcade round, quick target movement and locally saved best score.
-
-The other catalogue entries are marked as coming soon. A title is not considered complete until it has real game rules, responsive controls, score/progression where relevant, and tested restart/win/loss behavior.
+1. Color Switch — match the target colour by rotating the ring.
+2. Helix Jump — rotate the tower and drop through safe gaps.
+3. Fruit Slice — tap fruit and avoid hazards.
+4. 2048 Puzzle — combine tiles with keyboard or touch controls.
+5. Ball Sort — sort coloured balls, with undo and restart.
+6. Tower Stack — time block drops and keep the tower balanced.
+7. Parking Jam — slide vehicles to clear the red car's exit.
+8. One Line — trace the required connected dot path.
+9. Flying Bird — flap through the moving obstacle course.
+10. Bubble Shooter — pop connected groups of matching bubbles.
+11. Knife Hit — throw knives without hitting existing ones.
+12. Memory Match — find matching pairs and track moves.
+13. Sudoku — fill the number grid using row, column and box rules.
+14. Tic-Tac-Toe — local two-player classic.
+15. Connect Four — local two-player four-in-a-row.
+16. Block Blast — place blocks and clear full rows or columns.
+17. Word Search — find the listed words in the letter grid.
+18. Mahjong Solitaire — clear matching tile pairs.
+19. Minesweeper — reveal safe squares and flag mines.
+20. Snake Game — eat, grow and avoid collisions.
+21. Doodle Jump — bounce higher and beat your height.
+22. Match 3 Puzzle — swap adjacent gems to make matches.
+23. Water Sort Puzzle — sort coloured layers into tubes.
+24. Merge Numbers — combine matching number tiles.
+25. Endless Runner — switch lanes to dodge barriers.
+26. Brick Breaker — control the paddle and break bricks.
+27. Whack-a-Mole — hit moving targets before time runs out.
+28. Paper.io Style Game — expand territory across the grid.
+29. Draw to Save — draw a protective line with mouse or touch.
+30. Idle Clicker — earn coins and buy tap upgrades.
 
 ## Product principles
 
-- Mobile-first responsive layout and desktop support.
-- High scores, settings and recently played stored locally.
-- No account requirement.
-- No ad scripts or tracking are active. Banner, interstitial and rewarded placements will only be integrated after publisher approval, consent/privacy requirements and real ad configuration are in place.
+- Responsive layouts and touch-friendly controls.
+- Local game state; no account required.
 - Free/open-source dependencies; no paid services are required by the app itself.
+- No ad scripts or tracking are active. Advertising will only be added after publisher approval and privacy/consent review.
 
-## Deployment
+## Deployment and testing
 
-The production site is deployed on Vercel from GitHub commit `1d413861a811a8f2d3e8e95fb4e26e354524dd5d`. Vercel's production build completed successfully. Automatic Git integration is not confirmed; deployments can be triggered from the connected GitHub source.
+The latest production deployment was built successfully on Vercel from the repository source files. The production URL is above. The current Vercel project is not confirmed as GitHub-connected, so future GitHub pushes may not trigger automatic deployments.
 
-## Monetization readiness
+The TypeScript production build passed. This confirms the app compiles, but it is not a substitute for hands-on playtesting every game on real mobile and desktop browsers. Some of the newer titles are compact arcade implementations and should receive another gameplay polish and QA pass before any advertising launch.
 
-Current status:
-- No advertising or tracking scripts are active.
-- A privacy policy is available at `/privacy.html` and linked from the arcade footer.
-- Search metadata, `robots.txt`, and an initial `sitemap.xml` are included.
-- No `ads.txt` file is published because there is no approved publisher ID yet.
-- No ad placements should be enabled until the site owner has an approved publisher account, has reviewed consent/privacy requirements for the target audience, and has tested placements without disrupting gameplay.
+## Next steps
 
-Next steps:
-1. Connect the GitHub repository to Vercel so pushes to `main` deploy automatically. The Vercel GitHub integration is not installed yet.
-2. Add a real support/privacy contact method and update the privacy page.
-3. Verify the production domain in Google Search Console and submit `/sitemap.xml`.
-4. Review each playable game on mobile and desktop, then add original game instructions and useful landing-page content.
-5. Complete hands-on browser testing for each game on real mobile and desktop devices. A successful production build is not a substitute for gameplay testing.
-6. Apply to Google AdSense only when the site has sufficient original, useful content and meets the current publisher policies.
-7. After approval, add the exact publisher-provided ad code and `ads.txt` record. Never use placeholder IDs, self-click ads, incentivized clicks, or purchased traffic.
+1. Connect the GitHub repository to Vercel for automatic production deployments.
+2. Playtest all games on mobile and desktop, fix edge cases, and improve game-specific instructions.
+3. Add a real support/privacy contact method and verify legal pages.
+4. Verify the production domain in Google Search Console and submit the sitemap.
+5. Apply for an ad publisher account only when the site has enough original, useful content and meets current publisher policies.
+6. Add only the exact publisher-provided ad code and `ads.txt` record after approval. Never use placeholder IDs, self-click ads, incentivized clicks, or purchased traffic.
 
 ## Automation principles
 
