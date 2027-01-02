@@ -1,0 +1,100 @@
+import { useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+
+const COLORS = ['coral', 'blue', 'gold', 'green'];
+type Tube = string[];
+type Board = Tube[];
+
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function newBoard(): Board {
+  const balls = shuffle(COLORS.flatMap(color => Array(4).fill(color)));
+  return [balls.slice(0, 4), balls.slice(4, 8), balls.slice(8, 12), balls.slice(12, 16), []];
+}
+
+function isSolved(board: Board): boolean {
+  return board.every(tube => tube.length === 0 || (tube.length === 4 && tube.every(ball => ball === tube[0])));
+}
+
+export default function BallSort() {
+  const [board, setBoard] = useState<Board>(newBoard);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [moves, setMoves] = useState(0);
+  const [history, setHistory] = useState<Board[]>([]);
+
+  function reset() {
+    setBoard(newBoard());
+    setSelected(null);
+    setMoves(0);
+    setHistory([]);
+  }
+
+  function choose(index: number) {
+    if (isSolved(board)) return;
+    if (selected === null) {
+      if (board[index].length) setSelected(index);
+      return;
+    }
+    if (selected === index) {
+      setSelected(null);
+      return;
+    }
+
+    const source = board[selected];
+    const target = board[index];
+    const ball = source[source.length - 1];
+    if (!ball || target.length >= 4 || (target.length > 0 && target[target.length - 1] !== ball)) {
+      setSelected(target.length ? index : null);
+      return;
+    }
+
+    const next = board.map(tube => [...tube]);
+    next[selected].pop();
+    next[index].push(ball);
+    setHistory(items => [...items, board.map(tube => [...tube])]);
+    setBoard(next);
+    setMoves(count => count + 1);
+    setSelected(null);
+  }
+
+  function undo() {
+    if (!history.length) return;
+    setBoard(history[history.length - 1]);
+    setHistory(items => items.slice(0, -1));
+    setMoves(count => Math.max(0, count - 1));
+    setSelected(null);
+  }
+
+  const won = isSolved(board);
+  return (
+    <div className="gamebox">
+      <div className="scores">
+        <span>MOVES <b>{moves}</b></span>
+        <span>GOAL <b>Sort 4 colours</b></span>
+        <button onClick={reset}><RotateCcw size={15} /> Restart</button>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'end', gap: 12, flexWrap: 'wrap', padding: '24px 4px 12px' }}>
+        {board.map((tube, index) => (
+          <button key={index} type="button" onClick={() => choose(index)} aria-label={'Tube ' + (index + 1) + (selected === index ? ', selected' : '')}
+            style={{ width: 54, height: 174, padding: 5, display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3, border: selected === index ? '3px solid #e7b75d' : '2px solid #9ba8b8', borderTop: 0, borderRadius: '0 0 13px 13px', background: selected === index ? '#f8f0df' : '#edf1f6', cursor: 'pointer', boxShadow: selected === index ? '0 0 0 3px #e7b75d33' : 'none' }}>
+            {tube.map((ball, slot) => (
+              <span key={slot} style={{ width: '100%', height: 34, flex: '0 0 34px', borderRadius: 7, background: ({ coral: '#f07870', blue: '#648bd8', gold: '#e9b84f', green: '#65b68a' } as Record<string, string>)[ball], boxShadow: 'inset 0 -3px 0 #00000018' }} />
+            ))}
+          </button>
+        ))}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 9 }}>
+        <button onClick={undo} disabled={!history.length} style={{ border: '1px solid #cbd3de', borderRadius: 8, padding: '9px 14px', background: '#fff', color: '#334155', fontWeight: 700, opacity: history.length ? 1 : .5 }}>Undo move</button>
+      </div>
+      <p className="tip">Tap a tube to pick up its top ball, then tap a tube with space and the same top colour (or an empty tube). Sort each colour into its own tube.</p>
+      {won && <p className="win">All colours sorted. Puzzle complete!</p>}
+    </div>
+  );
+}
