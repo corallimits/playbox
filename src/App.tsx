@@ -41,9 +41,11 @@ function Game2048(){
 }
 function Memory(){
  const symbols=['◆','●','▲','✦','♥','☀','♫','⬟'];
- const [cards,setCards]=useState(()=>shuffleMemory([...symbols,...symbols]));
- const [open,setOpen]=useState<number[]>([]),[done,setDone]=useState<number[]>([]),[moves,setMoves]=useState(0),[locked,setLocked]=useState(false);
+ const loadMemory=()=>{try{const v=JSON.parse(safeGet('playbox:memory-match:v1')||'null');if(v?.version===1&&Array.isArray(v.cards)&&v.cards.length===16&&symbols.every(symbol=>v.cards.filter((x:string)=>x===symbol).length===2)&&Array.isArray(v.done)&&v.done.every((i:unknown)=>Number.isInteger(i)&&Number(i)>=0&&Number(i)<16)&&Number.isSafeInteger(v.moves)&&v.moves>=0)return v}catch{}return null};
+ const [cards,setCards]=useState<string[]>(()=>loadMemory()?.cards??shuffleMemory([...symbols,...symbols]));
+ const [open,setOpen]=useState<number[]>([]),[done,setDone]=useState<number[]>(()=>loadMemory()?.done??[]),[moves,setMoves]=useState(()=>loadMemory()?.moves??0),[locked,setLocked]=useState(false);
  const timer=useRef<number|undefined>(undefined);
+ useEffect(()=>{safeSet('playbox:memory-match:v1',JSON.stringify({version:1,cards,done,moves}))},[cards,done,moves]);
  function shuffleMemory(a:string[]){return [...a].sort(()=>Math.random()-.5)}
  useEffect(()=>()=>{if(timer.current!==undefined)window.clearTimeout(timer.current)},[]);
  function reset(){
