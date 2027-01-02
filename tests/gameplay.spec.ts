@@ -262,7 +262,7 @@ test('Memory Match preserves completed pairs and move count after refresh', asyn
   await page.waitForFunction(() => !!localStorage.getItem('playbox:memory-match:v1'));
   const [first, second] = await page.evaluate(() => {
     const saved = JSON.parse(localStorage.getItem('playbox:memory-match:v1') || 'null');
-    const index = saved.cards.findIndex((value: string, i: number, all: string[]) => all.indexOf(value) !== i);
+    const index = saved.cards.findIndex((value: string, i: number, all: string[]) => all.indexOf(value) === i && all.lastIndexOf(value) > i);
     return [index, saved.cards.findIndex((value: string, i: number) => i > index && value === saved.cards[index])];
   });
   expect(first).toBeGreaterThanOrEqual(0);
