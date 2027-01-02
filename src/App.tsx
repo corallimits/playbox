@@ -26,7 +26,6 @@ function load2048():{board:number[];score:number;over:boolean;won:boolean}|null 
   return {board:value.board,score:value.score,over:value.over,won:value.won};
  } catch { return null; }
 }
-function bestFor(id:string,n:number){const k='playbox-best-'+id;const v=Number(localStorage.getItem(k)||0);if(n>v)localStorage.setItem(k,String(n));return Math.max(v,n)}
 function has2048Moves(board:number[]){if(board.includes(0))return true;for(let y=0;y<4;y++)for(let x=0;x<4;x++){const i=y*4+x;if(x<3&&board[i]===board[i+1])return true;if(y<3&&board[i]===board[i+4])return true}return false}
 function Game2048(){
  const [b,setB]=useState<number[]>(()=>load2048()?.board??start2048());const [score,setScore]=useState(()=>load2048()?.score??0);const [best,setBest]=useState(()=>{const n=Number(safeGet('playbox-best-2048')||0);return Number.isFinite(n)&&n>0?n:0});const [over,setOver]=useState(()=>load2048()?.over??false);const [won,setWon]=useState(()=>load2048()?.won??false);
