@@ -22,9 +22,10 @@ test('Bubble Shooter accepts a shot and restart resets the board', async ({ page
 test('Paper.io keeps a multi-step trail active and restart resets score', async ({ page }) => {
   await openGame(page, /Paper\.io Style Game/i);
   await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowDown');
   await page.keyboard.press('ArrowLeft');
-  await expect(page.locator('.scores b')).toHaveText('22');
+  await expect(page.locator('.scores b')).toHaveText('23');
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
 });
