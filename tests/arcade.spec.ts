@@ -18,7 +18,7 @@ for (const game of games) {
     await expect(page.locator('.playtitle h1')).toHaveText(game);
     await expect(page.locator('.playpage .gamebox').first()).toBeVisible();
     await expect(page.locator('.playpage button').first()).toBeVisible();
-    await page.locator('.playpage button').first().click();
+    await page.locator('.playpage .gamebox button').first().click();
     await expect(page.locator('.playtitle h1')).toHaveText(game);
     expect(pageErrors, `uncaught browser errors in ${game}`).toEqual([]);
   });
