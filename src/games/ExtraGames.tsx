@@ -395,20 +395,48 @@ function Brick(){
  </Frame>
 }
 function Paper(){
- const initial=()=>{const land=Array(100).fill(false);for(let y=3;y<=5;y++)for(let x=3;x<=5;x++)land[y*10+x]=true;return {pos:44,trail:[] as number[],land,score:0,over:false}};
+ const initial=()=>{
+  const land=Array(100).fill(false),botLand=Array(100).fill(false);
+  for(let y=3;y<=5;y++)for(let x=3;x<=5;x++)land[y*10+x]=true;
+  for(let y=0;y<=1;y++)for(let x=0;x<=1;x++)botLand[y*10+x]=true;
+  return {pos:44,trail:[] as number[],land,botPos:11,botTrail:[] as number[],botLand,score:0,over:false};
+ };
  const [g,G]=useState(initial);
  function step(d:number){
-  G(v=>{if(v.over)return v;const x=v.pos%10,y=Math.floor(v.pos/10),nx=x+(d===-1?-1:d===1?1:0),ny=y+(d===-10?-1:d===10?1:0);if(nx<0||nx>9||ny<0||ny>9)return v;const n=ny*10+nx;
-   if(v.trail.includes(n))return {...v,over:true};
+  G(v=>{
+   if(v.over)return v;
+   const x=v.pos%10,y=Math.floor(v.pos/10),nx=x+(d===-1?-1:d===1?1:0),ny=y+(d===-10?-1:d===10?1:0);
+   if(nx<0||nx>9||ny<0||ny>9)return v;
+   const n=ny*10+nx;
+   if(v.trail.includes(n)||v.botTrail.includes(n)||n===v.botPos)return {...v,over:true};
    const inside=v.land[n],trail=inside?[]:[...v.trail,n],land=[...v.land];
-   if(inside&&v.trail.length){v.trail.forEach(k=>land[k]=true);const seen=new Set<number>(),stack:number[]=[];for(let i=0;i<100;i++)if((i%10===0||i%10===9||Math.floor(i/10)===0||Math.floor(i/10)===9)&&!land[i]){seen.add(i);stack.push(i)}while(stack.length){const k=stack.pop()!,x=k%10,y=Math.floor(k/10);for(const m of [x>0?k-1:-1,x<9?k+1:-1,y>0?k-10:-1,y<9?k+10:-1])if(m>=0&&!land[m]&&!seen.has(m)){seen.add(m);stack.push(m)}}for(let i=0;i<100;i++)if(!seen.has(i))land[i]=true;}
-   return {...v,pos:n,trail,land,score:v.score+(inside&&v.trail.length?v.trail.length*10:1)};
+   let score=v.score;
+   if(inside&&v.trail.length){
+    v.trail.forEach(k=>land[k]=true);
+    const seen=new Set<number>(),stack:number[]=[];
+    for(let i=0;i<100;i++)if((i%10===0||i%10===9||Math.floor(i/10)===0||Math.floor(i/10)===9)&&!land[i]&&!v.botLand[i]){seen.add(i);stack.push(i)}
+    while(stack.length){const k=stack.pop()!,cx=k%10,cy=Math.floor(k/10);for(const m of [cx>0?k-1:-1,cx<9?k+1:-1,cy>0?k-10:-1,cy<9?k+10:-1])if(m>=0&&!land[m]&&!v.botLand[m]&&!seen.has(m)){seen.add(m);stack.push(m)}}
+    let captured=0;for(let i=0;i<100;i++)if(!seen.has(i)&&!v.botLand[i]&&!land[i]){land[i]=true;captured++}
+    score+=captured*10;
+   }
+   const dirs=[-10,1,10,-1].sort(()=>Math.random()-.5);
+   const options=dirs.map(delta=>v.botPos+delta).filter(p=>p>=0&&p<100&&Math.abs((p%10)-(v.botPos%10))<=1&&Math.abs(Math.floor(p/10)-Math.floor(v.botPos/10))<=1);
+   const safe=options.filter(p=>!v.botTrail.includes(p)&&p!==n&&!trail.includes(p)&&!land[p]);
+   const botNext=safe[0]??options.find(p=>!v.botTrail.includes(p)&&p!==n&&!trail.includes(p))??v.botPos;
+   if(botNext===n||trail.includes(botNext))return {...v,pos:n,trail,land,score,over:true};
+   const botLand=[...v.botLand],botTrail=botLand[botNext]?[]:[...v.botTrail,botNext];
+   if(botLand[botNext]&&v.botTrail.length)v.botTrail.forEach(k=>botLand[k]=true);
+   return {...v,pos:n,trail,land,score,botPos:botNext,botTrail,botLand};
   });
  }
  useEffect(()=>{const key=(e:KeyboardEvent)=>{const d=e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d){e.preventDefault();step(d)}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)});
- return <Frame score={g.score} restart={()=>G(initial())} tip="Move outside your safe zone to draw a trail, then reconnect to your territory to claim the enclosed area. Do not cross your own trail.">
- <div style={{...gridStyle,gridTemplateColumns:'repeat(10,1fr)',maxWidth:350,touchAction:'none'}}>{g.land.map((v,i)=><button key={i} aria-label={'Cell '+(i+1)} onClick={()=>{const d=i===g.pos-10?-10:i===g.pos+10?10:i===g.pos-1&&Math.floor(i/10)===Math.floor(g.pos/10)?-1:i===g.pos+1&&Math.floor(i/10)===Math.floor(g.pos/10)?1:0;if(d)step(d)}} style={{aspectRatio:'1',padding:0,border:'1px solid #ffffff0b',background:i===g.pos?'#fff':g.trail.includes(i)?'#f2a85d':v?'#70c9aa':'#293653'}}/>)}</div>
- <div style={{display:'flex',justifyContent:'center',gap:8,flexWrap:'wrap'}}>{[[-10,'Up'],[-1,'Left'],[1,'Right'],[10,'Down']].map(([d,l])=><button key={String(d)} style={btn} disabled={g.over} onClick={()=>step(Number(d))}>{String(l)}</button>)}</div>{g.over&&<p className="win">Trail collision. Restart to try again.</p>}
+ return <Frame score={g.score} restart={()=>G(initial())} tip="Move with arrow keys or the controls. Leave your territory to draw a trail, then reconnect to claim enclosed space. Avoid your own trail and the rival's moving trail.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(10,1fr)',maxWidth:350,touchAction:'none'}}>
+ {g.land.map((v,i)=><button key={i} aria-label={'Cell '+(i+1)} onClick={()=>{const d=i===g.pos-10?-10:i===g.pos+10?10:i===g.pos-1&&Math.floor(i/10)===Math.floor(g.pos/10)?-1:i===g.pos+1&&Math.floor(i/10)===Math.floor(g.pos/10)?1:0;if(d)step(d)}} style={{aspectRatio:'1',padding:0,border:'1px solid #ffffff0b',background:i===g.pos?'#fff':i===g.botPos?'#ff6868':g.trail.includes(i)?'#f2a85d':g.botTrail.includes(i)?'#d45b68':g.botLand[i]?'#74404e':v?'#70c9aa':'#293653'}}/>)}
+ </div>
+ <div style={{display:'flex',justifyContent:'center',gap:8,flexWrap:'wrap'}}>{[[-10,'Up'],[-1,'Left'],[1,'Right'],[10,'Down']].map(([d,l])=><button key={String(d)} style={btn} disabled={g.over} onClick={()=>step(Number(d))}>{String(l)}</button>)}</div>
+ <p style={{textAlign:'center',fontSize:12,color:'#aab4cf'}}>You: green · Rival: red · Your trail: orange · Rival trail: pink</p>
+ {g.over&&<p className="win">Trail collision. Territory score: {g.score}. Restart to challenge the rival again.</p>}
  </Frame>
 }
 function DrawSave(){
