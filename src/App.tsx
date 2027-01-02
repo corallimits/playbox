@@ -24,11 +24,25 @@ function Game2048(){
  return <div className="gamebox gamebox-2048"><div className="scores"><span>SCORE <b>{score}</b></span><span>BEST <b>{best}</b></span><button onClick={reset}><RotateCcw size={15}/> New game</button></div><div className="grid2048" onTouchStart={e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY}} onTouchEnd={e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.max(Math.abs(dx),Math.abs(dy))>22)move(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up')}}>{b.map((v,i)=><div key={i} className={'tile n'+v}>{v||''}</div>)}</div>{won&&<p className="win">2048 reached! Keep going for a higher score.</p>}{over&&<p className="win">No more moves. Your final score is {score}.</p>}<p className="tip">Slide tiles with arrow keys, swipe on mobile, or use the controls below.</p><div className="arrows">{['left','up','down','right'].map(d=><button key={d} aria-label={'Move '+d} onClick={()=>move(d)}>{({left:'←',up:'↑',down:'↓',right:'→'} as Record<string,string>)[d]}</button>)}</div></div>
 }
 function Memory(){
- const symbols=['◆','●','▲','✦','♥','☀','♫','⬟'];const [cards,setCards]=useState(()=>shuffleMemory([...symbols,...symbols]));const [open,setOpen]=useState<number[]>([]);const [done,setDone]=useState<number[]>([]);const [moves,setMoves]=useState(0);const [locked,setLocked]=useState(false);
+ const symbols=['◆','●','▲','✦','♥','☀','♫','⬟'];
+ const [cards,setCards]=useState(()=>shuffleMemory([...symbols,...symbols]));
+ const [open,setOpen]=useState<number[]>([]),[done,setDone]=useState<number[]>([]),[moves,setMoves]=useState(0),[locked,setLocked]=useState(false);
+ const timer=useRef<number|undefined>(undefined);
  function shuffleMemory(a:string[]){return [...a].sort(()=>Math.random()-.5)}
- function reset(){setCards(shuffleMemory([...symbols,...symbols]));setOpen([]);setDone([]);setMoves(0);setLocked(false)}
- function flip(i:number){if(locked||done.length===16||open.includes(i)||done.includes(i))return;if(open.length===0){setOpen([i]);return}const first=open[0];setOpen([first,i]);setMoves(n=>n+1);setLocked(true);if(cards[first]===cards[i])setDone(d=>[...d,first,i]);timer.current=window.setTimeout(()=>{setOpen([]);setLocked(false);timer.current=undefined},cards[first]===cards[i]?420:850)}
- return <div className="gamebox"><div className="scores"><span>MOVES <b>{moves}</b></span><span>PAIRS <b>{done.length/2}/8</b></span><button onClick={reset}><RotateCcw size={15}/> Restart</button></div><div className="memory">{cards.map((c,i)=><button key={i} onClick={()=>flip(i)} disabled={locked||done.includes(i)} className={open.includes(i)||done.includes(i)?'face up':'face'} aria-label={done.includes(i)?'Matched pair':open.includes(i)?'Revealed card':'Hidden card'}>{open.includes(i)||done.includes(i)?c:'?'}</button>)}</div>{done.length===16&&<p className="win">All pairs found. Nicely done!</p>}<p className="tip">Flip two cards per turn. Remember their positions; matched pairs stay visible. Finish all 8 pairs to win.</p></div>
+ useEffect(()=>()=>{if(timer.current!==undefined)window.clearTimeout(timer.current)},[]);
+ function reset(){
+  if(timer.current!==undefined)window.clearTimeout(timer.current);
+  timer.current=undefined;setCards(shuffleMemory([...symbols,...symbols]));setOpen([]);setDone([]);setMoves(0);setLocked(false);
+ }
+ function flip(i:number){
+  if(locked||done.length===16||open.includes(i)||done.includes(i))return;
+  if(open.length===0){setOpen([i]);return}
+  const first=open[0],matched=cards[first]===cards[i];
+  setOpen([first,i]);setMoves(n=>n+1);setLocked(true);
+  if(matched)setDone(d=>[...d,first,i]);
+  timer.current=window.setTimeout(()=>{setOpen([]);setLocked(false);timer.current=undefined},matched?420:850);
+ }
+ return <div className="gamebox"><div className="scores"><span>MOVES <b>{moves}</b></span><span>PAIRS <b>{done.length/2}/8</b></span><button onClick={reset}><RotateCcw size={15}/> Restart</button></div><div className="memory">{cards.map((card,i)=><button key={i} onClick={()=>flip(i)} disabled={locked||done.includes(i)} className={open.includes(i)||done.includes(i)?'face up':'face'} aria-label={done.includes(i)?'Matched pair':open.includes(i)?'Revealed card':'Hidden card'}>{open.includes(i)||done.includes(i)?card:'?'}</button>)}</div>{done.length===16&&<p className="win">All pairs found. Nicely done!</p>}<p className="tip">Flip two cards per turn. Remember their positions; matched pairs stay visible. Finish all 8 pairs to win.</p></div>
 }
 function TicTacToe(){const [cells,setCells]=useState(Array(9).fill('')), [turn,setTurn]=useState('X');const lines=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];const winner=lines.map(l=>cells[l[0]]&&cells[l[0]]===cells[l[1]]&&cells[l[1]]===cells[l[2]]?cells[l[0]]:'').find(Boolean);return <div className="gamebox"><div className="scores"><span>STATUS <b>{winner|| (cells.every(Boolean)?'Draw':turn+' turn')}</b></span><span>MODE <b>2 players</b></span><button onClick={()=>{setCells(Array(9).fill(''));setTurn('X')}}><RotateCcw size={15}/> Restart</button></div><div className="ttt">{cells.map((v,i)=><button key={i} onClick={()=>{if(!v&&!winner){const a=[...cells];a[i]=turn;setCells(a);setTurn(turn==='X'?'O':'X')}}} className={v==='X'?'x':v==='O'?'o':''}>{v}</button>)}</div><p className="tip">Take turns. First to make a line of three wins.</p></div>}
 function Snake(){
