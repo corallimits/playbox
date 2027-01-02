@@ -149,14 +149,14 @@ function WordSearch(){ const words=['CAT','SUN','MAP'],letters=['C','A','T','Q',
 }
 function Mahjong(){
  const symbols=['竹','日','月','山','水','花','風','鳥'];
- const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
+ const [tiles,T]=useState(()=>reshuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
  function open(i:number){return !!tiles[i]&&(i%4===0||!tiles[i-1]||i%4===3||!tiles[i+1])}
  function hasPair(board:string[]){for(let i=0;i<board.length;i++)if(board[i]&&openOn(board,i))for(let j=i+1;j<board.length;j++)if(board[i]===board[j]&&openOn(board,j))return true;return false}
  function openOn(board:string[],i:number){return !!board[i]&&(i%4===0||!board[i-1]||i%4===3||!board[i+1])}
- function reshuffle(board:string[]){const remaining=shuffle(board.filter(Boolean));const next=Array(16).fill('');let k=0;for(let i=0;i<16;i++)if(board[i])next[i]=remaining[k++];return next}
+ function reshuffle(board:string[]){const remaining=board.filter(Boolean);let next=board.slice();for(let attempt=0;attempt<1000;attempt++){const shuffled=shuffle(remaining);next=Array(16).fill('');let k=0;for(let i=0;i<16;i++)if(board[i])next[i]=shuffled[k++];if(hasPair(next))return next}return next}
  function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1);P(null);return}P(i)}
  const remaining=tiles.filter(Boolean).length,stuck=remaining>0&&!hasPair(tiles);
- return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="A tile is playable when its left or right side is open. Match two identical playable tiles. If no pair is available, shuffle the remaining tiles.">
+ return <Frame score={score} restart={()=>{T(reshuffle([...symbols,...symbols]));P(null);Q(0)}} tip="A tile is playable when its left or right side is open. Match two identical playable tiles. If no pair is available, shuffle the remaining tiles.">
  <div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!open(i)} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?(open(i)?1:.45):0.08,border:pick===i?'3px solid #fff':'1px solid #ffffff25'}}>{v}</button>)}</div>
  {stuck&&<div style={{textAlign:'center'}}><p className="win">No matching open pair remains.</p><button className="action" onClick={()=>{T(reshuffle(tiles));P(null)}}>Shuffle remaining tiles</button></div>}
  {remaining===0&&<p className="win">All tiles cleared!</p>}
