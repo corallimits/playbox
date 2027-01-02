@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import { RotateCcw, Play } from 'lucide-react';
 
 const KEY = 'playbox-best-whack-a-mole';
+function readBest():number { try { const n=Number(window.localStorage.getItem(KEY)||0);return Number.isFinite(n)&&n>0?n:0; } catch { return 0; } }
 
 export default function WhackAMole() {
   const [active, setActive] = useState(false);
   const [seconds, setSeconds] = useState(20);
   const [score, setScore] = useState(0);
   const [mole, setMole] = useState(-1);
-  const [best, setBest] = useState(() => Number(localStorage.getItem(KEY) || 0));
+  const [best, setBest] = useState(readBest);
 
   useEffect(() => {
     if (!active) return;
@@ -51,7 +52,7 @@ export default function WhackAMole() {
       const next = value + 1;
       if (next > best) {
         setBest(next);
-        localStorage.setItem(KEY, String(next));
+        try { window.localStorage.setItem(KEY, String(next)); } catch { /* Best score is optional; never interrupt a round. */ }
       }
       return next;
     });
