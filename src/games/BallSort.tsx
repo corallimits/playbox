@@ -54,18 +54,20 @@ export default function BallSort() {
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const [history, setHistory] = useState<Board[]>([]);
+  const [message, setMessage] = useState('');
 
   function reset() {
     setBoard(newBoard());
     setSelected(null);
     setMoves(0);
     setHistory([]);
+    setMessage('');
   }
 
   function choose(index: number) {
     if (isSolved(board)) return;
     if (selected === null) {
-      if (board[index].length) setSelected(index);
+      if (board[index].length) { setSelected(index); setMessage(''); }
       return;
     }
     if (selected === index) {
@@ -77,6 +79,7 @@ export default function BallSort() {
     const target = board[index];
     const ball = source[source.length - 1];
     if (!ball || target.length >= 4 || (target.length > 0 && target[target.length - 1] !== ball)) {
+      setMessage('Pour onto the same colour or an empty tube with space.');
       setSelected(target.length ? index : null);
       return;
     }
@@ -86,6 +89,7 @@ export default function BallSort() {
     next[index].push(ball);
     setHistory(items => [...items, board.map(tube => [...tube])]);
     setBoard(next);
+    setMessage('');
     setMoves(count => count + 1);
     setSelected(null);
   }
@@ -96,6 +100,7 @@ export default function BallSort() {
     setHistory(items => items.slice(0, -1));
     setMoves(count => Math.max(0, count - 1));
     setSelected(null);
+    setMessage('');
   }
 
   const won = isSolved(board);
@@ -120,6 +125,7 @@ export default function BallSort() {
         <button onClick={undo} disabled={!history.length} style={{ border: '1px solid #cbd3de', borderRadius: 8, padding: '9px 14px', background: '#fff', color: '#334155', fontWeight: 700, opacity: history.length ? 1 : .5 }}>Undo move</button>
       </div>
       <p className="tip">Tap a tube to pick up its top ball, then tap a tube with space and the same top colour (or an empty tube). Sort each colour into its own tube.</p>
+      {message && <p className="tip" role="status">{message}</p>}
       {won && <p className="win">All colours sorted. Puzzle complete!</p>}
     </div>
   );
