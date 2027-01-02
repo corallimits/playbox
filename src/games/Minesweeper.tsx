@@ -1,6 +1,123 @@
-import {useMemo,useState} from 'react';
-import {RotateCcw} from 'lucide-react';
-const SIZE=9, MINE_COUNT=10;
-type Cell={mine:boolean;open:boolean;flag:boolean};
-function makeBoard():Cell[]{const ids=new Set<number>();while(ids.size<MINE_COUNT)ids.add(Math.floor(Math.random()*SIZE*SIZE));return Array.from({length:SIZE*SIZE},(_,i)=>({mine:ids.has(i),open:false,flag:false}))}
-export default function Minesweeper(){const [board,setBoard]=useState(makeBoard),[lost,setLost]=useState(false),[won,setWon]=useState(false),[flags,setFlags]=useState(0);const adjacent=useMemo(()=>board.map((_,i)=>{let n=0;for(let y=-1;y<=1;y++)for(let x=-1;x<=1;x++){const col=i%SIZE+x,row=Math.floor(i/SIZE)+y;if(col>=0&&col<SIZE&&row>=0&&row<SIZE&&board[row*SIZE+col].mine)n++}return n}),[board]);function reset(){setBoard(makeBoard());setLost(false);setWon(false);setFlags(0)}function reveal(index:number){if(lost||won||board[index].open||board[index].flag)return;const next=board.map(c=>({...c}));if(next[index].mine){next.forEach(c=>{if(c.mine)c.open=true});setBoard(next);setLost(true);return}const queue=[index],seen=new Set<number>();while(queue.length){const i=queue.pop()!;if(seen.has(i)||next[i].open||next[i].mine||next[i].flag)continue;seen.add(i);next[i].open=true;if(adjacent[i]===0){const x=i%SIZE,y=Math.floor(i/SIZE);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&nx<SIZE&&ny>=0&&ny<SIZE)queue.push(ny*SIZE+nx)}}}setBoard(next);if(next.filter(c=>c.open).length===SIZE*SIZE-MINE_COUNT)setWon(true)}function flag(index:number,e:React.MouseEvent){e.preventDefault();if(lost||won||board[index].open)return;const next=board.map(c=>({...c}));next[index].flag=!next[index].flag;setFlags(f=>f+(next[index].flag?1:-1));setBoard(next)}return <div className="gamebox"><div className="scores"><span>MINES <b>{MINE_COUNT}</b></span><span>FLAGS <b>{flags}</b></span><button onClick={reset}><RotateCcw size={15}/> New board</button></div><div className="mines">{board.map((c,i)=><button key={i} className={c.open?'revealed':''} onClick={()=>reveal(i)} onContextMenu={e=>flag(i,e)}>{c.flag?'⚑':c.open?(c.mine?'✹':adjacent[i]||''):''}</button>)}</div><p className="tip">Reveal every safe square. Right-click a tile to flag a suspected mine.</p>{(lost||won)&&<p className="win">{won?'Board cleared. You win!':'Boom! You hit a mine. Try again.'}</p>}</div>}
+import { useMemo, useState } from 'react';
+import { Flag, RotateCcw } from 'lucide-react';
+
+const SIZE = 9;
+const MINE_COUNT = 10;
+type Cell = { mine: boolean; open: boolean; flag: boolean };
+
+function makeBoard(): Cell[] {
+  const ids = new Set<number>();
+  while (ids.size < MINE_COUNT) ids.add(Math.floor(Math.random() * SIZE * SIZE));
+  return Array.from({ length: SIZE * SIZE }, (_, i) => ({
+    mine: ids.has(i), open: false, flag: false,
+  }));
+}
+
+export default function Minesweeper() {
+  const [board, setBoard] = useState(makeBoard);
+  const [lost, setLost] = useState(false);
+  const [won, setWon] = useState(false);
+  const [flags, setFlags] = useState(0);
+  const [flagMode, setFlagMode] = useState(false);
+
+  const adjacent = useMemo(() => board.map((_, i) => {
+    let count = 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const x = i % SIZE + dx;
+        const y = Math.floor(i / SIZE) + dy;
+        if (x >= 0 && x < SIZE && y >= 0 && y < SIZE && board[y * SIZE + x].mine) count++;
+      }
+    }
+    return count;
+  }), [board]);
+
+  function reset() {
+    setBoard(makeBoard());
+    setLost(false);
+    setWon(false);
+    setFlags(0);
+    setFlagMode(false);
+  }
+
+  function toggleFlag(index: number) {
+    if (lost || won || board[index].open) return;
+    const next = board.map(cell => ({ ...cell }));
+    next[index].flag = !next[index].flag;
+    setFlags(count => count + (next[index].flag ? 1 : -1));
+    setBoard(next);
+  }
+
+  function reveal(index: number) {
+    if (lost || won || board[index].open || board[index].flag) return;
+    if (flagMode) {
+      toggleFlag(index);
+      return;
+    }
+    const next = board.map(cell => ({ ...cell }));
+    if (next[index].mine) {
+      next.forEach(cell => { if (cell.mine) cell.open = true; });
+      setBoard(next);
+      setLost(true);
+      return;
+    }
+
+    const queue = [index];
+    const seen = new Set<number>();
+    while (queue.length) {
+      const current = queue.pop()!;
+      if (seen.has(current) || next[current].open || next[current].mine || next[current].flag) continue;
+      seen.add(current);
+      next[current].open = true;
+      if (adjacent[current] === 0) {
+        const x = current % SIZE;
+        const y = Math.floor(current / SIZE);
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = x + dx;
+            const ny = y + dy;
+            if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) queue.push(ny * SIZE + nx);
+          }
+        }
+      }
+    }
+    setBoard(next);
+    if (next.filter(cell => cell.open).length === SIZE * SIZE - MINE_COUNT) setWon(true);
+  }
+
+  return (
+    <div className="gamebox">
+      <div className="scores">
+        <span>MINES <b>{MINE_COUNT}</b></span>
+        <span>FLAGS <b>{flags}</b></span>
+        <button onClick={reset}><RotateCcw size={15} /> New board</button>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
+        <button
+          type="button"
+          aria-pressed={flagMode}
+          onClick={() => setFlagMode(value => !value)}
+          disabled={lost || won}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: '1px solid #b8c4d2', borderRadius: 8, padding: '9px 13px', background: flagMode ? '#dce9ff' : '#fff', color: '#26364a', fontWeight: 700 }}
+        >
+          <Flag size={15} /> {flagMode ? 'Flag mode on — tap a tile' : 'Flag mode'}
+        </button>
+      </div>
+      <div className="mines">
+        {board.map((cell, index) => (
+          <button
+            key={index}
+            className={cell.open ? 'revealed' : ''}
+            onClick={() => reveal(index)}
+            onContextMenu={event => { event.preventDefault(); toggleFlag(index); }}
+            aria-label={cell.open ? (cell.mine ? 'Mine' : adjacent[index] ? adjacent[index] + ' nearby mines' : 'Empty') : cell.flag ? 'Flagged tile' : 'Hidden tile'}
+          >
+            {cell.flag ? '⚑' : cell.open ? (cell.mine ? '✹' : adjacent[index] || '') : ''}
+          </button>
+        ))}
+      </div>
+      <p className="tip">Reveal every safe square. On mobile, turn on Flag mode and tap a tile. On desktop, right-click also flags.</p>
+      {(lost || won) && <p className="win">{won ? 'Board cleared. You win!' : 'Boom! You hit a mine. Try again.'}</p>}
+    </div>
+  );
+}
