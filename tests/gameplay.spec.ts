@@ -255,3 +255,44 @@ test('invalid saved 2048 data is ignored and starts a valid game', async ({ page
   await expect(page.locator('.grid2048 .tile')).toHaveCount(16);
   await expect(page.locator('.scores')).toContainText('SCORE 0');
 });
+
+test('Memory Match preserves completed pairs and move count after refresh', async ({ page }) => {
+  await openGame(page, /Memory Match/i);
+  const cards = page.locator('.memory button');
+  const values = await cards.allTextContents();
+  let first = -1, second = -1;
+  for (let i = 0; i < values.length && first < 0; i++) {
+    for (let j = i + 1; j < values.length; j++) {
+      if (values[i] === values[j]) { first = i; second = j; break; }
+    }
+  }
+  expect(first).toBeGreaterThanOrEqual(0);
+  await cards.nth(first).click();
+  await cards.nth(second).click();
+  await expect(page.locator('.scores')).toContainText('PAIRS 1/8');
+  await page.waitForTimeout(500);
+  await page.reload();
+  await page.getByRole('button', { name: /Memory Match/i }).click();
+  await expect(page.locator('.scores')).toContainText('PAIRS 1/8');
+  await expect(page.locator('.scores')).toContainText('MOVES 1');
+});
+
+test('Tic-Tac-Toe restores its board and current player after refresh', async ({ page }) => {
+  await openGame(page, /Tic-Tac-Toe/i);
+  await page.locator('.ttt button').nth(0).click();
+  await expect(page.locator('.scores')).toContainText('O turn');
+  await page.reload();
+  await page.getByRole('button', { name: /Tic-Tac-Toe/i }).click();
+  await expect(page.locator('.scores')).toContainText('O turn');
+  await expect(page.locator('.ttt button').nth(0)).toHaveText('X');
+});
+
+test('Minesweeper restores revealed cells after refresh', async ({ page }) => {
+  await openGame(page, /Minesweeper/i);
+  await page.locator('.mines button').first().click();
+  await expect.poll(async () => page.locator('.mines button.open').count()).toBeGreaterThan(0);
+  const opened = await page.locator('.mines button.open').count();
+  await page.reload();
+  await page.getByRole('button', { name: /Minesweeper/i }).click();
+  await expect(page.locator('.mines button.open')).toHaveCount(opened);
+});
