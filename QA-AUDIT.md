@@ -106,6 +106,7 @@ Day 1 audit/fix scope is **complete**: all 30 games were statically reviewed, th
 - **Memory Match:** restart now cancels a pending mismatch timer, preventing an old timer from clearing cards in a newly restarted round. Completed games reject further flips.
 - **Match 3:** initial boards are generated without pre-existing matches and with at least one legal swap; non-matching swaps do not consume a move. Cascades score, the board refreshes if no legal swap remains, and the round has a 1,000-point target within 25 valid swaps.
 - **Mahjong Solitaire:** the board reports when no identical open pair remains and offers a shuffle of the remaining tiles; initial and reshuffled layouts are checked for at least one legal pair.
+- **Bubble Shooter:** matching groups of three or more clear, bubbles disconnected from the ceiling drop for bonus points, and bubbles reaching the bottom row end the round. The current aiming model remains column-based rather than free-angle trajectory aiming.
 
 ### Day 3 verification scope
 - Added targeted Playwright coverage for Ball Sort undo, Minesweeper's flag cap, Sudoku duplicate rejection, Memory Match restart timing, and Match 3's target/move HUD.
