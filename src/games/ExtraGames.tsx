@@ -62,9 +62,10 @@ function Bubble(){
  const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false);
  function fire(col:number){
   if(over||won)return;
-  const n=[...b];let row=5;
-  while(row>=0&&n[row*7+col]>=0)row--;
-  if(row<0){O(true);return}
+  const n=[...b];let lastOccupied=-1;
+  for(let r=0;r<6;r++)if(n[r*7+col]>=0)lastOccupied=r;
+  const row=lastOccupied+1;
+  if(row>=6){O(true);return}
   const start=row*7+col;n[start]=shot;
   const stack=[start],same:number[]=[],seen=new Set<number>();
   while(stack.length){
@@ -82,7 +83,7 @@ function Bubble(){
  const remaining=b.filter(v=>v>=0).length;
  return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:5,width:'min(100%,390px)',margin:'14px auto',padding:8,borderRadius:12,background:'#17243e'}}>
- {b.map((v,i)=><button key={i} disabled={v<0||over||won} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
+ {b.map((v,i)=><button key={i} disabled={over||won} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
  </div><div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
  {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
  </Frame>
@@ -212,8 +213,8 @@ function Brick(){
   let x=v.x+v.vx,y=v.y+v.vy,vx=v.vx,vy=v.vy,bricks=[...v.bricks],score=v.score;
   if(x<2||x>98)vx=-vx;
   if(y<3)vy=Math.abs(vy);
-  if(y>178&&y<194&&vy>0&&Math.abs(x-v.paddle)<13){vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
-  if(y>210)return {...v,x,y,over:true};
+  if(y>190&&y<216&&vy>0&&Math.abs(x-v.paddle)<13){y=190;vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
+  if(y>225)return {...v,x,y,over:true};
   const col=Math.floor(x/100*6),row=Math.floor(y/18),bi=row*6+col;
   if(row>=0&&row<3&&col>=0&&col<6&&bricks[bi]){bricks[bi]=false;score+=10;vy=-vy}
   const won=bricks.every(z=>!z);
