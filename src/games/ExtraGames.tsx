@@ -15,11 +15,16 @@ function readBest(id:string):number {
 function writeBest(id:string,value:number):void {
  try { window.localStorage.setItem(STORAGE_PREFIX+'best:'+id,String(value)); } catch { /* Storage may be disabled or full; gameplay must continue. */ }
 }
-function Frame({children,score,restart,tip}:{children:React.ReactNode;score?:number;restart:()=>void;tip:string}) {
+function Frame({children,score,restart,tip,scoreLabel='SCORE',bestMode='max'}:{children:React.ReactNode;score?:number;restart:()=>void;tip:string;scoreLabel?:string;bestMode?:'max'|'min'}) {
  const storageId=tip.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  const [best,setBest]=useState(()=>readBest(storageId));
- useEffect(()=>{if(score===undefined)return;const next=Math.max(best,score);if(next!==best){setBest(next);writeBest(storageId,next)}},[score,best]);
- return <div className="gamebox"><div className="scores"><span>SCORE <b>{score??0}</b></span><span>BEST <b>{best}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
+ useEffect(()=>{
+  if(score===undefined||score<=0)return;
+  const next=bestMode==='min'?(best>0?Math.min(best,score):score):Math.max(best,score);
+  if(next!==best){setBest(next);writeBest(storageId,next)}
+ },[score,best,bestMode,storageId]);
+ const bestLabel=bestMode==='min'?'BEST '+scoreLabel:'BEST';
+ return <div className="gamebox"><div className="scores"><span>{scoreLabel} <b>{score??0}</b></span><span>{bestLabel} <b>{bestMode==='min'&&best===0?'—':best}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
 }
 function ColorSwitch(){
  const colors=['#ff6482','#70c8ff','#ffd166','#8ee0b2'];
@@ -347,7 +352,7 @@ function WaterSort(){
   S(null);
  }
  function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null);N('Move undone.')}
- return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([]);N('')}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
+ return <Frame score={moves} scoreLabel="MOVES" bestMode="min" restart={()=>{T(make());S(null);M(0);H([]);N('')}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
  <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} aria-label={'Tube '+(i+1)+(sel===i?', selected':'')} data-count={tube.length} data-top-color={tube[tube.length-1]??''} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>
  <div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={undo} disabled={!history.length}>Undo move</button><span style={{color:'#aab4cf',alignSelf:'center',fontSize:12}}>UNDO {history.length}</span></div>
  {message&&<p className="tip" role="status">{message}</p>}{won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
