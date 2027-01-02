@@ -60,7 +60,7 @@ function FlyingBird(){
 function Bubble(){
  const make=()=>Array.from({length:42},(_,i)=>Math.floor(i/7)<3?rand(4):-1);
  const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false);
- function fire(col:number){if(over)return;const n=[...b];let row=5;while(row>=0&&n[row*7+col]<0)row--;row++;if(row>5)return;const start=row*7+col;n[start]=shot;
+ function fire(col:number){if(over)return;const n=[...b];let row=5;while(row>=0&&n[row*7+col]<0)row--;if(row<0){O(true);return}row++;if(row>5)return;const start=row*7+col;n[start]=shot;
   const stack=[start],same:number[]=[],seen=new Set<number>();
   while(stack.length){const k=stack.pop()!;if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7)}
   if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10)}
@@ -75,10 +75,9 @@ function Bubble(){
  {remaining===0&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
  </Frame>
 }
-function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(12)*30;if(angle.some(v=>Math.abs(v-a)<25)){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
+function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
 function Sudoku(){
- const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9]; const [b,B]=useState(puzzle),[sel,S]=useState(0);
- function valid(board:number[]){
+ const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9]; const [b,B]=useState(puzzle),[sel,S]=useState(0); function valid(board:number[]){
   for(let r=0;r<9;r++){const vals=board.slice(r*9,r*9+9).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
   for(let c=0;c<9;c++){const vals=Array.from({length:9},(_,r)=>board[r*9+c]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
   for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const vals:number[]=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const v=board[(br*3+r)*9+bc*3+c];if(v)vals.push(v)}if(new Set(vals).size!==vals.length)return false}
@@ -116,7 +115,17 @@ function WordSearch(){ const words=['CAT','SUN','MAP'],letters=['C','A','T','Q',
  }
  return <Frame score={found.length} restart={()=>{F([]);P([])}} tip="Find CAT, SUN and MAP by selecting neighbouring letters in sequence. Wrong paths reset automatically."><div style={{display:'flex',justifyContent:'center',gap:12,margin:12,color:'#b6c3df'}}>Find: {words.map(w=><b key={w} style={{color:found.includes(w)?'#82e0bd':'#fff',textDecoration:found.includes(w)?'line-through':'none'}}>{w}</b>)}</div><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:300}}>{letters.map((v,i)=><button key={i} onClick={()=>choose(i)} style={{height:58,...btn,background:pick.includes(i)?'#7664d4':'#263654',fontSize:20}}>{v}</button>)}</div>{found.length===3&&<p className="win">All words found!</p>}</Frame>
 }
-function Mahjong(){const symbols=['竹','日','月','山','水','花','風','鳥'];const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);function choose(i:number){if(pick===null){P(i);return}if(pick===i){P(null);return}if(tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1)}P(null)}return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="Match identical open tiles. Clear all pairs to finish the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!v} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?1:0.08}}>{v}</button>)}</div>{score===8&&<p className="win">All tiles cleared!</p>}</Frame>}
+function Mahjong(){
+ const symbols=['竹','日','月','山','水','花','風','鳥'];
+ const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
+ function open(i:number){return !!tiles[i]&&(i%4===0||!tiles[i-1]||i%4===3||!tiles[i+1])}
+ function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1)}P(null)}
+ const remaining=tiles.filter(Boolean).length;
+ return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="Match identical tiles that have at least one open horizontal side. Clear all pairs to finish.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!open(i)} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?(open(i)?1:.45):0.08,border:pick===i?'3px solid #fff':'1px solid #ffffff25'}}>{v}</button>)}</div>
+ {remaining===0&&<p className="win">All tiles cleared!</p>}
+ </Frame>
+}
 function Doodle(){
  const initial=()=>({x:50,y:210,vy:0,platforms:[{x:38,y:238,w:24},{x:12,y:178,w:20},{x:62,y:120,w:20},{x:28,y:62,w:20}],height:0,over:false});
  const [game,G]=useState(initial),[dir,D]=useState(0);
@@ -157,8 +166,7 @@ function Match3(){
   if(!cleared.size){S(null);return}
   let gained=0,rounds=0;
   while(cleared.size&&rounds<20){gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
-   for(let c=0;c<6;c++){const remaining:number[]=[];for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5)}
-   cleared=findMatches(n);rounds++;
+   for(let c=0;c<6;c++){const remaining:number[]=[];for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5)}   cleared=findMatches(n);rounds++;
   }B(n);Q(v=>v+gained);S(null);
  }
  return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
@@ -237,8 +245,7 @@ function DrawSave(){
  <div style={{position:'absolute',left:ball.x+'%',top:ball.y+'%',fontSize:32,transform:'translate(-50%,-50%)',color:'#24364a'}}>●</div>
  <div style={{position:'absolute',bottom:6,left:0,right:0,textAlign:'center',color:'#9e3d4d',fontSize:22}}>▲ ▲ ▲ ▲ ▲</div>
  <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}><polyline points={points.map(p=>p[0]+','+p[1]).join(' ')} fill="none" stroke="#34465e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
- </div>{status==='ready'&&<p className="tip">Draw anywhere in the arena to start the test.</p>}{status==='won'&&<p className="win">Protected successfully!</p>}{status==='lost'&&<p className="win">The character hit the hazard. Try a stronger barrier.</p>}
- </Frame>
+ </div>{status==='ready'&&<p className="tip">Draw anywhere in the arena to start the test.</p>}{status==='won'&&<p className="win">Protected successfully!</p>}{status==='lost'&&<p className="win">The character hit the hazard. Try a stronger barrier.</p>} </Frame>
 }
 function Clicker(){const [coins,C]=useState(0),[power,P]=useState(1),[cost,K]=useState(10);return <Frame score={coins} restart={()=>{C(0);P(1);K(10)}} tip="Tap the core to earn coins. Buy upgrades to increase the value of every tap."><div style={{display:'grid',placeItems:'center',padding:25,gap:18}}><button onClick={()=>C(v=>v+power)} style={{width:150,height:150,borderRadius:'50%',border:'8px solid #d6c5ff',background:'radial-gradient(circle,#bba8ff,#6453b6)',fontSize:34,color:'#fff',boxShadow:'0 0 35px #a997ff66'}}>+{power}</button><b style={{fontSize:22,color:'#f2d68b'}}>{coins} coins</b><button style={btn} disabled={coins<cost} onClick={()=>{C(v=>v-cost);P(v=>v+1);K(v=>Math.ceil(v*1.7))}}>Upgrade tap — {cost}</button></div></Frame>}
 export default function ExtraGame({id}:Props){switch(id){case 'color-switch':return <ColorSwitch/>;case 'helix-jump':return <Helix/>;case 'fruit-slice':return <FruitSlice/>;case 'tower-stack':return <Tower/>;case 'parking-jam':return <Parking/>;case 'one-line':return <OneLine/>;case 'flying-bird':return <FlyingBird/>;case 'bubble-shooter':return <Bubble/>;case 'knife-hit':return <Knife/>;case 'sudoku':return <Sudoku/>;case 'block-blast':return <BlockBlast/>;case 'word-search':return <WordSearch/>;case 'mahjong':return <Mahjong/>;case 'doodle-jump':return <Doodle/>;case 'match-3':return <Match3/>;case 'water-sort':return <WaterSort/>;case 'merge-numbers':return <Merge/>;case 'endless-runner':return <Runner/>;case 'brick-breaker':return <Brick/>;case 'paper-io':return <Paper/>;case 'draw-to-save':return <DrawSave/>;case 'idle-clicker':return <Clicker/>;default:return null}}
