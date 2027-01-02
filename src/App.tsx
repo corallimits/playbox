@@ -2,7 +2,8 @@ import {useEffect,useMemo,useState} from 'react';
 import {Gamepad2,Search,Play,Trophy,Sparkles,RotateCcw,ChevronLeft} from 'lucide-react';
 import Minesweeper from './games/Minesweeper';
 import WhackAMole from './games/WhackAMole';
-import ConnectFour from './games/ConnectFour';\nimport BallSort from './games/BallSort';
+import ConnectFour from './games/ConnectFour';
+import BallSort from './games/BallSort';
 
 type Game={id:string;name:string;kind:string;desc:string;color:string;glyph:string;ready:boolean};
 const raw=[
