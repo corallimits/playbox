@@ -15,8 +15,31 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function newBoard(): Board {
-  const balls = shuffle(COLORS.flatMap(color => Array(4).fill(color)));
-  return [balls.slice(0, 4), balls.slice(4, 8), balls.slice(8, 12), balls.slice(12, 16), []];
+  // Build a puzzle by scrambling a solved board with legal single-ball moves.
+  // Every generated position is therefore reversible and has a known solution.
+  let board: Board = [...COLORS.map(color => Array(4).fill(color)), []];
+  let previous: [number, number] | null = null;
+  for (let step = 0; step < 72; step++) {
+    const moves: [number, number][] = [];
+    for (let from = 0; from < board.length; from++) {
+      const source = board[from];
+      if (!source.length) continue;
+      const ball = source[source.length - 1];
+      for (let to = 0; to < board.length; to++) {
+        if (from === to || board[to].length >= 4) continue;
+        if (board[to].length && board[to][board[to].length - 1] !== ball) continue;
+        if (previous && previous[0] === to && previous[1] === from) continue;
+        moves.push([from, to]);
+      }
+    }
+    if (!moves.length) break;
+    const [from, to] = moves[Math.floor(Math.random() * moves.length)];
+    const next = board.map(tube => [...tube]);
+    next[to].push(next[from].pop()!);
+    board = next;
+    previous = [from, to];
+  }
+  return board;
 }
 
 function isSolved(board: Board): boolean {
