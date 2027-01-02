@@ -479,7 +479,7 @@ test('Match 3 performs a legal adjacent swap and consumes one move', async ({ pa
   await expect(page.getByText('SWAPS 1/25')).toBeVisible();
 });
 
-test('Water Sort labels progress as moves and keeps the best result minimal', async ({ page }) => {
+test('Water Sort labels progress as moves and does not record an unfinished puzzle', async ({ page }) => {
   await openGame(page, /Water Sort Puzzle/i);
   const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   const info = await tubes.evaluateAll(nodes => nodes.map(node => ({
@@ -499,7 +499,7 @@ test('Water Sort labels progress as moves and keeps the best result minimal', as
   await tubes.nth(from).click();
   await tubes.nth(to).click();
   await expect(page.locator('.scores')).toContainText('MOVES 1');
-  await expect(page.locator('.scores')).toContainText('BEST MOVES 1');
+  await expect(page.locator('.scores')).toContainText('BEST MOVES —');
 });
 
 test('Whack-a-Mole scores a hit from the active target', async ({ page }) => {
