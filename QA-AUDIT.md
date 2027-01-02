@@ -69,7 +69,7 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 
 - Repository source inspected for all 30 routes and the dedicated game components.
 - Changes committed to branch: `playbox/gameplay-qa-fixes`.
-- A Vercel preview production build **passed** for the audit branch: `tsc -b` and `vite build` completed; Vite transformed 1,582 modules and emitted the production bundle. The first build attempt used `npm ci` and failed because the repository has no lockfile; retrying with `npm install` succeeded (71 packages installed, 0 reported vulnerabilities). A local build and interactive browser/mobile playtest have **not** been run in this environment.
+- A Vercel preview production build **passed** for code commit `bbfceb134967a3de050b408c5dffac4def41e810`: `tsc -b` completed, Vite transformed 1,582 modules and emitted the production bundle (`vite build` completed in 2.01s); deployment state is READY. The first build attempt used `npm ci` and failed because the repository has no lockfile; retrying with `npm install` succeeded (71 packages installed, 0 reported vulnerabilities). A later documentation-only commit updated this audit; a preview build for that newest docs commit is separate. Interactive browser/mobile playtesting has **not** been run in this environment.
 - No claim is made that all 30 games have passed functional QA.
 
 
