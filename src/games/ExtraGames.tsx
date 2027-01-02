@@ -191,7 +191,7 @@ function Match3(){
 }
 function WaterSort(){const make=()=>{const a=shuffle(palette.slice(0,4).flatMap((_,i)=>Array(4).fill(i)));return [a.slice(0,4),a.slice(4,8),a.slice(8,12),a.slice(12,16),[]]};const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
 function Merge(){
- const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[10]=2;return a};
+ const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[6]=2;return a};
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
  const over=b.every(Boolean)&&!b.some((v,i)=>v>0&&((i%4<3&&b[i+1]===v)||(i<12&&b[i+4]===v)));
  function addTile(){if(over)return;const empty=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;const n=[...b];n[empty[rand(empty.length)]]=Math.random()<.9?2:4;B(n)}
@@ -215,12 +215,14 @@ function Brick(){
  useEffect(()=>{if(w.over||w.won)return;const t=window.setInterval(()=>W(v=>{
   if(v.over||v.won)return v;
   let x=v.x+v.vx,y=v.y+v.vy,vx=v.vx,vy=v.vy,bricks=[...v.bricks],score=v.score;
-  if(x<2||x>98)vx=-vx;
-  if(y<3)vy=Math.abs(vy);
-  if(y>190&&y<216&&vy>0&&Math.abs(x-v.paddle)<13){y=190;vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
+  if(x<2){x=2;vx=Math.abs(vx)}else if(x>98){x=98;vx=-Math.abs(vx)}
+  if(y<3){y=3;vy=Math.abs(vy)}
+  if(y>=198&&y<=216&&vy>0&&Math.abs(x-v.paddle)<16){y=204;vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
   if(y>225)return {...v,x,y,over:true};
-  const col=Math.floor(x/100*6),row=Math.floor(y/18),bi=row*6+col;
-  if(row>=0&&row<3&&col>=0&&col<6&&bricks[bi]){bricks[bi]=false;score+=10;vy=-vy}
+  const col=Math.max(0,Math.min(5,Math.floor(x/100*6)));
+  const row=Math.floor((y-10)/21),brickTop=10+row*21;
+  const bi=row*6+col;
+  if(row>=0&&row<3&&y+6>=brickTop&&y-6<=brickTop+17&&bricks[bi]){bricks[bi]=false;score+=10;vy=-Math.abs(vy)}
   const won=bricks.every(z=>!z);
   return {...v,x,y,vx,vy,bricks,score,over:false,won};
  }),25);return()=>window.clearInterval(t)},[w.over,w.won]);
