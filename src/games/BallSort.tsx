@@ -108,7 +108,7 @@ export default function BallSort() {
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'end', gap: 12, flexWrap: 'wrap', padding: '24px 4px 12px' }}>
         {board.map((tube, index) => (
-          <button key={index} type="button" onClick={() => choose(index)} aria-label={'Tube ' + (index + 1) + (selected === index ? ', selected' : '')}
+          <button key={index} type="button" onClick={() => choose(index)} aria-label={'Tube ' + (index + 1) + (selected === index ? ', selected' : '')} data-count={tube.length} data-top-color={tube[tube.length - 1] || ''}
             style={{ width: 54, height: 174, padding: 5, display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3, border: selected === index ? '3px solid #e7b75d' : '2px solid #9ba8b8', borderTop: 0, borderRadius: '0 0 13px 13px', background: selected === index ? '#f8f0df' : '#edf1f6', cursor: 'pointer', boxShadow: selected === index ? '0 0 0 3px #e7b75d33' : 'none' }}>
             {tube.map((ball, slot) => (
               <span key={slot} style={{ width: '100%', height: 34, flex: '0 0 34px', borderRadius: 7, background: ({ coral: '#f07870', blue: '#648bd8', gold: '#e9b84f', green: '#65b68a' } as Record<string, string>)[ball], boxShadow: 'inset 0 -3px 0 #00000018' }} />
