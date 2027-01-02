@@ -158,3 +158,10 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 - Final GitHub Actions run on commit `54a3d59ade5ca00fd941b4ad1d494f1da618331d` completed successfully: **152/152 browser checks passed** across desktop Chromium and Pixel 7 mobile Chromium profiles. The run includes the existing gameplay regression checks and all-game responsive viewport checks.
 - Production build and browser tests passed; the final CI run is https://github.com/corallimits/playbox/actions/runs/53264414681.
 - These are automated browser-emulation checks. They do not replace hands-on testing on physical iOS and Android devices, including different browsers, device safe areas, touch latency and real-world orientation changes.
+
+
+### Day 5 final CI confirmation
+- The final Day 5 commit is `a6d2da2dd4ddf4fd8a298a5539bd3bd207e58d13`. Its GitHub Actions run **53264687885** completed with conclusion **success**. Both `npm run build` and `npm run test:e2e` passed, and the browser test artifact upload completed: https://github.com/corallimits/playbox/actions/runs/53264687885.
+- This final run includes the Connect Four mobile hit-target adjustment and the Day 5 responsive test suite. The earlier 152/152 run remains the explicit count for the expanded four-viewport test set; the final commit's CI confirms that the suite still passes after the last adjustment.
+- The final code commit is deployed to Vercel production at https://playbox-l1c5s246v-corallimits-5919.vercel.app (deployment state READY).
+- **Remaining external validation:** physical-device testing on a real iPhone or Android phone cannot be completed by cloud browser emulation. This remains a clearly identified manual QA item, not a claimed pass.
