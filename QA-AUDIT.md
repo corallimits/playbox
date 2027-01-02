@@ -116,3 +116,25 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 - Existing route smoke tests continue to cover all 30 games on desktop Chromium and Pixel 7 mobile Chromium.
 - The test suite is not a substitute for full human playtesting or exhaustive puzzle solving. Randomized-board solvability is guaranteed by legal-scramble construction for Ball Sort and Water Sort; Match 3 and Mahjong validate the availability of an initial legal action.
 - Deployment remains gated on the latest production build and browser test run. No advertising has been enabled.
+
+## Day 4 — arcade gameplay and regression gate
+
+### Arcade improvements delivered
+- **Color Switch:** added target-colour matching, keyboard controls, score/streak progression, changing targets and restart/game-over handling.
+- **Tower Stack:** added moving-block overlap calculation, overhang trimming, score-based speed progression and a fail state for insufficient overlap.
+- **Doodle Jump:** added gravity, platform bouncing, horizontal steering, scrolling height progression, keyboard/touch controls and fall detection.
+- **Endless Runner:** added three-lane movement, approaching obstacles, same-lane collision and increasing obstacle pressure.
+- **Brick Breaker:** improved paddle/ball collision geometry, wall handling, brick scoring, keyboard/buttons/pointer controls and win/loss conditions.
+- **Flying Bird:** added velocity-based flapping, moving pipe obstacles, collision detection, scoring and progressive difficulty.
+- **Paper.io:** added a safe home area, territory capture on reconnection, trail collision handling and a moving rival.
+- **Snake:** increased movement speed gradually as the score rises.
+- **Whack-a-Mole:** increased target pace as the player's score rises.
+- Existing Helix Jump, Fruit Slice and Knife Hit improvements remain part of the arcade pass.
+
+### Day 4 verification and correction
+- The production TypeScript/Vite build passed.
+- The first browser QA run exposed a stale Paper.io test: its four moves stayed inside the starting territory, so it could not legitimately expect a territory-capture score. The test was corrected to draw a closed loop around an outside cell and reconnect to the home area.
+- The corrected GitHub Actions run on commit `441cc91871ea6734e0c38922704c6d1ae3b9e281` passed **84/84 Playwright checks**: all 30 game routes on desktop Chromium and Pixel 7 mobile Chromium, plus targeted gameplay and board-boundary checks.
+- The arcade code itself is deployed to Vercel production from commit `74716d616a49defa663295d273090f66fde74368`; deployment `dpl_4DG641sWtZeVWdeFdAJBHhYzSqBj` is READY.
+- The test-only correction is on GitHub main and does not change the deployed game bundle. GitHub Actions has passed for that latest main commit.
+- Automated tests cover route rendering, basic interaction, browser errors, mobile horizontal overflow and selected deterministic gameplay paths. They do not replace human playtesting of every game's balance, physics feel and touch responsiveness. No ads have been enabled.
