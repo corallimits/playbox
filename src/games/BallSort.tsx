@@ -15,19 +15,22 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function newBoard(): Board {
-  // Build a puzzle by scrambling a solved board with legal single-ball moves.
-  // Every generated position is therefore reversible and has a known solution.
+  // Reverse-scramble a solved board. Each scramble step leaves the source
+  // empty or showing the same colour, so moving that ball back is a legal
+  // solving move. Reversing the scramble therefore gives a known solution.
   let board: Board = [...COLORS.map(color => Array(4).fill(color)), []];
   let previous: [number, number] | null = null;
-  for (let step = 0; step < 72; step++) {
+  for (let step = 0; step < 64; step++) {
     const moves: [number, number][] = [];
     for (let from = 0; from < board.length; from++) {
       const source = board[from];
       if (!source.length) continue;
       const ball = source[source.length - 1];
+      let run = 1;
+      for (let i = source.length - 2; i >= 0 && source[i] === ball; i--) run++;
+      if (source.length > 1 && run === 1) continue;
       for (let to = 0; to < board.length; to++) {
         if (from === to || board[to].length >= 4) continue;
-        if (board[to].length && board[to][board[to].length - 1] !== ball) continue;
         if (previous && previous[0] === to && previous[1] === from) continue;
         moves.push([from, to]);
       }
