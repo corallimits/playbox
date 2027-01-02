@@ -16,9 +16,9 @@ function safeGet(key:string):string|null { try { return window.localStorage.getI
 function safeSet(key:string,value:string):void { try { window.localStorage.setItem(key,value); } catch { /* Storage is optional; never block play. */ } }
 function load2048():{board:number[];score:number;over:boolean;won:boolean}|null {
  try {
-  const raw=safeGet(SAVE_KEY); if(!raw)return null;
+  const raw=safeGet(SAVE_KEY)??safeGet('playbox:2048:save'); if(!raw)return null;
   const value=JSON.parse(raw);
-  if(value?.version!==1||!Array.isArray(value.board)||value.board.length!==16||
+  if((value?.version!==1&&value?.version!==undefined)||!Array.isArray(value.board)||value.board.length!==16||
     !value.board.every((n:unknown)=>Number.isSafeInteger(n)&&Number(n)>=0&&
       (Number(n)===0||(Number(n)&(Number(n)-1))===0))||
     !Number.isSafeInteger(value.score)||value.score<0||
