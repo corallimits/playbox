@@ -388,7 +388,7 @@ test('Fruit Slice can slice a visible fruit with pointer input', async ({ page }
   await openGame(page, /Fruit Slice/i);
   const arena = page.locator('.gamebox div[style*="height: 300px"]').first();
   await expect.poll(async () => arena.evaluate(node =>
-    [...node.querySelectorAll('div')].some(child => child.textContent?.trim() === '✦' && child.getBoundingClientRect().bottom > node.getBoundingClientRect().top && child.getBoundingClientRect().top < node.getBoundingClientRect().bottom)
+    [...node.querySelectorAll('div')].some(child => child.textContent?.trim() === '✦' && (() => { const fruit = child.getBoundingClientRect(); const bounds = node.getBoundingClientRect(); const center = fruit.top + fruit.height / 2; return center >= bounds.top && center <= bounds.bottom; })())
   )).toBe(true);
   const point = await arena.evaluate(node => {
     const fruit = [...node.querySelectorAll('div')].find(child => child.textContent?.trim() === '✦');
