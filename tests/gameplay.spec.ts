@@ -232,8 +232,7 @@ test('Connect Four restores the board and next player after refresh', async ({ p
   await page.reload();
   await page.getByRole('button', { name: /Connect Four/i }).click();
   await expect(page.locator('.scores')).toContainText("Yellow's turn");
-  await expect(page.locator('.connect-board')).toContainText('');
-  await expect(page.locator('.connect-column').nth(3)).toContainText('');
+  await expect(page.locator('.connect-column').nth(3).locator('span').nth(5)).toHaveCSS('background-color', 'rgb(255, 92, 85)');
 });
 
 test('arcade best score remains visible after refresh', async ({ page }) => {
