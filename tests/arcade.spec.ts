@@ -69,3 +69,18 @@ for (const game of games) {
     }
   });
 }
+
+test('all 30 games can be reopened after a full browser refresh', async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+  for (const game of games) {
+    await page.goto('/');
+    await page.locator('.card').filter({ hasText: game }).click();
+    await expect(page.locator('.playpage .gamebox').first(), game + ' initial open').toBeVisible();
+    await page.reload();
+    await page.locator('.card').filter({ hasText: game }).click();
+    await expect(page.locator('.playtitle h1')).toHaveText(game);
+    await expect(page.locator('.playpage .gamebox').first(), game + ' after refresh').toBeVisible();
+  }
+  expect(pageErrors, 'uncaught errors while reopening games after refresh').toEqual([]);
+});
