@@ -266,23 +266,23 @@ function WaterSort(){
   }
   return tubes;
  };
- const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0),[history,H]=useState<number[][][]>([]);
+ const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0),[history,H]=useState<number[][][]>([]),[message,N]=useState('');
  const won=t.every(tube=>!tube.length||(tube.length===4&&tube.every(v=>v===tube[0])));
  function choose(i:number){
   if(won)return;
-  if(sel===null){if(t[i].length)S(i);return}
+  if(sel===null){if(t[i].length){S(i);N('')}return}
   if(sel===i){S(null);return}
   const next=t.map(tube=>[...tube]),color=next[sel][next[sel].length-1];
   if(color!==undefined&&next[i].length<4&&(!next[i].length||next[i][next[i].length-1]===color)){
-   H(old=>[...old,t.map(tube=>[...tube])]);next[sel].pop();next[i].push(color);T(next);M(v=>v+1);
-  }
+   H(old=>[...old,t.map(tube=>[...tube])]);next[sel].pop();next[i].push(color);T(next);M(v=>v+1);N('');
+  }else N('Pour onto the same colour or an empty tube with room.');
   S(null);
  }
- function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null)}
- return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([])}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
+ function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null);N('Move undone.')}
+ return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([]);N('')}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
  <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} aria-label={'Tube '+(i+1)+(sel===i?', selected':'')} data-count={tube.length} data-top-color={tube[tube.length-1]??''} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>
  <div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={undo} disabled={!history.length}>Undo move</button><span style={{color:'#aab4cf',alignSelf:'center',fontSize:12}}>UNDO {history.length}</span></div>
- {won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
+ {message&&<p className="tip" role="status">{message}</p>}{won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
  </Frame>
 }
 function Merge(){
