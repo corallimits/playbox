@@ -28,7 +28,8 @@ export default function Minesweeper() {
   const [lost, setLost] = useState(false);
   const [won, setWon] = useState(false);
   const [flags, setFlags] = useState(0);
-  const [flagMode, setFlagMode] = useState(false);\n  const [firstMove, setFirstMove] = useState(false);
+  const [flagMode, setFlagMode] = useState(false);
+  const [firstMove, setFirstMove] = useState(false);
 
   const adjacent = useMemo(() => board.map((_, i) => {
     let count = 0;
