@@ -155,6 +155,6 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 - The production TypeScript/Vite build passed on the final Day 5 code commit.
 - Expanded Playwright coverage checks all 30 game routes at four viewport sizes: 320×640, 390×844, 844×390 and 1280×800.
 - Checks include horizontal document overflow, game-panel bounds and primary-control minimum dimensions.
-- Final GitHub Actions run on commit `54a3d59ade3e1e7c34e3c...` completed successfully: **152/152 browser checks passed** across desktop Chromium and Pixel 7 mobile Chromium profiles. The run includes the existing gameplay regression checks and all-game responsive viewport checks.
+- Final GitHub Actions run on commit `54a3d59ade5ca00fd941b4ad1d494f1da618331d` completed successfully: **152/152 browser checks passed** across desktop Chromium and Pixel 7 mobile Chromium profiles. The run includes the existing gameplay regression checks and all-game responsive viewport checks.
 - Production build and browser tests passed; the final CI run is https://github.com/corallimits/playbox/actions/runs/53264414681.
 - These are automated browser-emulation checks. They do not replace hands-on testing on physical iOS and Android devices, including different browsers, device safe areas, touch latency and real-world orientation changes.
