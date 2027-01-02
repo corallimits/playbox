@@ -35,7 +35,7 @@ The other catalogue entries are marked as coming soon. A title is not considered
 
 ## Deployment
 
-The current production build is deployed on Vercel. The first deployment was uploaded directly from source files; GitHub automatic deployment still needs the Vercel GitHub integration to be installed and the repository connected.
+The production site is deployed on Vercel from GitHub commit `1d413861a811a8f2d3e8e95fb4e26e354524dd5d`. Vercel's production build completed successfully. Automatic Git integration is not confirmed; deployments can be triggered from the connected GitHub source.
 
 ## Monetization readiness
 
@@ -51,8 +51,9 @@ Next steps:
 2. Add a real support/privacy contact method and update the privacy page.
 3. Verify the production domain in Google Search Console and submit `/sitemap.xml`.
 4. Review each playable game on mobile and desktop, then add original game instructions and useful landing-page content.
-5. Apply to Google AdSense only when the site has sufficient original, useful content and meets the current publisher policies.
-6. After approval, add the exact publisher-provided ad code and `ads.txt` record. Never use placeholder IDs, self-click ads, incentivized clicks, or purchased traffic.
+5. Complete hands-on browser testing for each game on real mobile and desktop devices. A successful production build is not a substitute for gameplay testing.
+6. Apply to Google AdSense only when the site has sufficient original, useful content and meets the current publisher policies.
+7. After approval, add the exact publisher-provided ad code and `ads.txt` record. Never use placeholder IDs, self-click ads, incentivized clicks, or purchased traffic.
 
 ## Automation principles
 
