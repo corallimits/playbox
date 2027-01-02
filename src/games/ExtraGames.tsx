@@ -248,9 +248,29 @@ function WaterSort(){
    const [from,to]=moves[rand(moves.length)],next=tubes.map(t=>[...t]);
    next[to].push(next[from].pop()!);tubes=next;previous=[from,to];
   }
-  const empty=tubes.findIndex(t=>t.length===0);if(empty>=0&&empty!==4){const temp=tubes[4];tubes[4]=tubes[empty];tubes[empty]=temp;}
+  const empty=tubes.findIndex(t=>t.length===0);
+  if(empty>=0&&empty!==4){const temp=tubes[4];tubes[4]=tubes[empty];tubes[empty]=temp}
   return tubes;
- };const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
+ };
+ const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0),[history,H]=useState<number[][][]>([]);
+ const won=t.every(tube=>!tube.length||(tube.length===4&&tube.every(v=>v===tube[0])));
+ function choose(i:number){
+  if(won)return;
+  if(sel===null){if(t[i].length)S(i);return}
+  if(sel===i){S(null);return}
+  const next=t.map(tube=>[...tube]),color=next[sel][next[sel].length-1];
+  if(color!==undefined&&next[i].length<4&&(!next[i].length||next[i][next[i].length-1]===color)){
+   H(old=>[...old,t.map(tube=>[...tube])]);next[sel].pop();next[i].push(color);T(next);M(v=>v+1);
+  }
+  S(null);
+ }
+ function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null)}
+ return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([])}} tip="Tap a tube, then a destination. Pour one top layer onto the same colour or into an empty tube. Sort all four colours; undo a move if you get stuck.">
+ <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} aria-label={'Tube '+(i+1)+(sel===i?', selected':'')} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>
+ <div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={undo} disabled={!history.length}>Undo move</button><span style={{color:'#aab4cf',alignSelf:'center',fontSize:12}}>UNDO {history.length}</span></div>
+ {won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
+ </Frame>
+}
 function Merge(){
  const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[6]=2;return a};
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
