@@ -9,7 +9,7 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 
 ### Priority order
 
-1. **P0 — Release credibility:** Replace or clearly label the most misleading prototypes: Brick Breaker, Draw to Save, Doodle Jump, Fruit Slice and Paper.io. Their current interaction is not the core game described in the catalogue.
+1. **P0 — Release credibility:** Replace or clearly label the most misleading prototypes: Draw to Save, Doodle Jump, Fruit Slice and Paper.io. Their current interaction is not the core game described in the catalogue.
 2. **P1 — Core rules:** Fix Match 3 invalid swaps/no gravity, Merge Numbers' non-adjacent merging, Word Search's non-spatial selection, Mahjong's missing blocked-tile rules, and Bubble Shooter's missing projectile/ceiling/gravity loop.
 3. **P1 — Game state:** Add loss/board-stalemate detection to Block Blast and completion/empty-board feedback to Bubble Shooter and other score-only games.
 4. **P2 — Controls and polish:** Add keyboard support where appropriate, clear selected/disabled states, responsive board sizing, undo/hints where useful, and consistent end-of-round/restart flows.
@@ -44,7 +44,7 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 | 23 | Water Sort Puzzle | Pour constraints and solved check are present; generated boards need solvability/playtesting checks. | P2 |
 | 24 | Merge Numbers | Original version merged any matching value regardless of adjacency and had a random tile action. Audit branch now requires adjacent equal tiles and adds tiles only to empty cells. | Fixed in audit branch |
 | 25 | Endless Runner | Three-lane obstacle timing and collision are present; speed/progression is basic. | P2 |
-| 26 | Brick Breaker | Ball does not move or bounce; "Bounce" teleports it and increments score. No brick collision or round completion. | P0 |
+| 26 | Brick Breaker | Latest main already adds automatic ball movement, wall/paddle/brick collisions and win/loss states. Still needs interactive playtesting and tuning. | P2 |
 | 27 | Whack-a-Mole | Timed round, moving target and best score are implemented. | P2 |
 | 28 | Paper.io Style Game | Movement paints adjacent cells; no trail closure, territory fill, opponent or trail collision. | P0 |
 | 29 | Draw to Save | Pointer captures a drawn line, but no hazard simulation or protection test occurs; release simply reports success for a long enough line. | P0 |
