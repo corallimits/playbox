@@ -59,53 +59,79 @@ function FlyingBird(){
 }
 function Bubble(){
  const make=()=>Array.from({length:42},(_,i)=>Math.floor(i/7)<3?rand(4):-1);
- const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false);
+ const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false),[shots,H]=useState(0);
  function fire(col:number){
   if(over||won)return;
-  const n=[...b];let lastOccupied=-1;
-  for(let r=0;r<6;r++)if(n[r*7+col]>=0)lastOccupied=r;
-  const row=lastOccupied+1;
-  if(row>=6){
-   const hasSpace=Array.from({length:7},(_,c)=>Array.from({length:6},(_,r)=>n[r*7+c]).some(v=>v<0)).some(Boolean);
-   if(!hasSpace)O(true);
-   return;
-  }
-  const start=row*7+col;n[start]=shot;
-  const stack=[start],same:number[]=[],seen=new Set<number>();
+  const next=[...b];let last=-1;
+  for(let row=0;row<6;row++)if(next[row*7+col]>=0)last=row;
+  const row=last+1;
+  if(row>=6){if(next.every(v=>v>=0))O(true);return}
+  const start=row*7+col,color=shot;next[start]=color;
+  const stack=[start],group:number[]=[],seen=new Set<number>();
   while(stack.length){
    const k=stack.pop()!;
-   if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;
-   seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);
+   if(k<0||k>=42||seen.has(k)||next[k]!==color)continue;
+   seen.add(k);group.push(k);const x=k%7,y=Math.floor(k/7);
    if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7);
   }
-  if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10)}
-  const left=n.filter(v=>v>=0).length;
-  B(n);S(rand(4));
-  if(left===0)W(true);
-  else if(n.every(v=>v>=0))O(true);
+  let gained=0;
+  if(group.length>=3){
+   group.forEach(k=>next[k]=-1);gained=group.length*10;
+   // Bubbles not connected to the ceiling fall away after a match.
+   const attached=new Set<number>(),queue:number[]=[];
+   for(let x=0;x<7;x++)if(next[x]>=0){attached.add(x);queue.push(x)}
+   while(queue.length){
+    const k=queue.pop()!,x=k%7,y=Math.floor(k/7);
+    for(const n of [x>0?k-1:-1,x<6?k+1:-1,y>0?k-7:-1,y<5?k+7:-1]){
+     if(n>=0&&next[n]>=0&&!attached.has(n)){attached.add(n);queue.push(n)}
+    }
+   }
+   let dropped=0;
+   for(let k=0;k<42;k++)if(next[k]>=0&&!attached.has(k)){next[k]=-1;dropped++}
+   gained+=dropped*15;
+  }
+  const remaining=next.filter(v=>v>=0).length,newShots=shots+1;
+  B(next);Q(v=>v+gained);S(rand(4));H(newShots);
+  if(remaining===0)W(true);
+  else if(next.some((v,k)=>v>=0&&Math.floor(k/7)===5)||next.every(v=>v>=0))O(true);
  }
  const remaining=b.filter(v=>v>=0).length;
- return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
+ return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false);H(0)}} tip="Choose a column to launch the next bubble upward. Match 3 or more connected bubbles of the same colour; unsupported bubbles then fall. Keep bubbles above the bottom row.">
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:5,width:'min(100%,390px)',margin:'14px auto',padding:8,borderRadius:12,background:'#17243e'}}>
  {b.map((v,i)=><button key={i} disabled={over||won} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
- </div><div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
- {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
+ </div>
+ <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,flexWrap:'wrap'}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span><span style={{color:'#aab4cf',fontSize:12}}>SHOTS {shots}</span></div>
+ {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">Bubbles reached the bottom. Game over.</p>}
  </Frame>
 }
 function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
 function Sudoku(){
- const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9]; const [b,B]=useState(puzzle),[sel,S]=useState(0); function valid(board:number[]){
+ const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9];
+ const [b,B]=useState(puzzle),[sel,S]=useState(0),[message,M]=useState('');
+ function valid(board:number[]){
   for(let r=0;r<9;r++){const vals=board.slice(r*9,r*9+9).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
-  for(let c=0;c<9;c++){const vals=Array.from({length:9},(_,r)=>board[r*9+c]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
-  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const vals:number[]=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const v=board[(br*3+r)*9+bc*3+c];if(v)vals.push(v)}if(new Set(vals).size!==vals.length)return false}
+  for(let col=0;col<9;col++){const vals=Array.from({length:9},(_,r)=>board[r*9+col]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const vals:number[]=[];for(let r=0;r<3;r++)for(let col=0;col<3;col++){const v=board[(br*3+r)*9+bc*3+col];if(v)vals.push(v)}if(new Set(vals).size!==vals.length)return false}
   return true;
  }
- const complete=b.every(Boolean)&&valid(b),errors=!valid(b);
- return <Frame score={b.filter(Boolean).length-puzzle.filter(Boolean).length} restart={()=>{B(puzzle);S(0)}} tip="Select an empty cell and enter a digit. Rows, columns and 3×3 boxes must contain 1–9 without repeats.">
- <div style={{...gridStyle,gridTemplateColumns:'repeat(9,1fr)',maxWidth:360,gap:2}}>{b.map((v,i)=><button key={i} onClick={()=>S(i)} aria-label={'Cell '+(Math.floor(i/9)+1)+','+(i%9+1)+(v?', '+v:' empty')} style={{height:36,padding:0,border:'1px solid #657493',background:sel===i?'#6c5ab4':v?'#283653':'#18243b',color:puzzle[i]?'#fff':'#bce5ff',fontWeight:800,outline:sel===i?'2px solid #c5b7ff':'none'}}>{v||''}</button>)}</div>
- <div style={{display:'flex',justifyContent:'center',gap:5,flexWrap:'wrap'}}>{Array.from({length:9},(_,i)=><button key={i} style={btn} onClick={()=>{if(!puzzle[sel]){const n=[...b];n[sel]=i+1;B(n)}}}>{i+1}</button>)}<button style={btn} onClick={()=>{if(!puzzle[sel]){const n=[...b];n[sel]=0;B(n)}}}>Erase</button></div>
- {errors&&<p className="win" style={{background:'#e36c6c18',borderColor:'#e36c6c55',color:'#ffb2b2'}}>There is a duplicate in a row, column or box.</p>}
- {complete&&<p className="win">Puzzle solved correctly. Well done!</p>}
+ function canPlace(index:number,value:number){
+  const row=Math.floor(index/9),col=index%9;
+  for(let i=0;i<9;i++)if((i!==col&&b[row*9+i]===value)||(i!==row&&b[i*9+col]===value))return false;
+  const br=Math.floor(row/3)*3,bc=Math.floor(col/3)*3;
+  for(let r=br;r<br+3;r++)for(let x=bc;x<bc+3;x++){const i=r*9+x;if(i!==index&&b[i]===value)return false}
+  return true;
+ }
+ const complete=b.every(Boolean)&&valid(b);
+ function enter(value:number){
+  if(puzzle[sel])return;
+  if(!canPlace(sel,value)){M('That digit conflicts with this row, column or 3×3 box.');return}
+  const next=[...b];next[sel]=value;B(next);M('');
+ }
+ return <Frame score={b.filter(Boolean).length-puzzle.filter(Boolean).length} restart={()=>{B(puzzle);S(0);M('')}} tip="Fill every empty cell with 1–9. Each row, column and 3×3 box must contain each digit once. Conflicting entries are rejected.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(9,1fr)',maxWidth:360,gap:2}}>{b.map((v,i)=><button key={i} onClick={()=>{S(i);M('')}} aria-label={'Cell '+(Math.floor(i/9)+1)+','+(i%9+1)+(v?', '+v:' empty')} style={{height:36,padding:0,border:'1px solid #657493',background:sel===i?'#6c5ab4':v?'#283653':'#18243b',color:puzzle[i]?'#fff':'#bce5ff',fontWeight:800,outline:sel===i?'2px solid #c5b7ff':'none'}}>{v||''}</button>)}</div>
+ <div style={{display:'flex',justifyContent:'center',gap:5,flexWrap:'wrap'}}>{Array.from({length:9},(_,i)=><button key={i} style={btn} disabled={!!puzzle[sel]||complete} onClick={()=>enter(i+1)}>{i+1}</button>)}<button style={btn} disabled={!!puzzle[sel]||complete} onClick={()=>{const next=[...b];next[sel]=0;B(next);M('')}}>Erase</button></div>
+ {message&&<p className="win" style={{background:'#e36c6c18',borderColor:'#e36c6c55',color:'#ffb2b2'}}>{message}</p>}
+ {complete&&<p className="win">Puzzle solved correctly. Every row, column and box is valid.</p>}
  </Frame>
 }
 function BlockBlast(){
@@ -135,12 +161,16 @@ function WordSearch(){ const words=['CAT','SUN','MAP'],letters=['C','A','T','Q',
 }
 function Mahjong(){
  const symbols=['竹','日','月','山','水','花','風','鳥'];
- const [tiles,T]=useState(()=>shuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
+ const [tiles,T]=useState(()=>reshuffle([...symbols,...symbols])),[pick,P]=useState<number|null>(null),[score,Q]=useState(0);
  function open(i:number){return !!tiles[i]&&(i%4===0||!tiles[i-1]||i%4===3||!tiles[i+1])}
- function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1)}P(null)}
- const remaining=tiles.filter(Boolean).length;
- return <Frame score={score} restart={()=>{T(shuffle([...symbols,...symbols]));P(null);Q(0)}} tip="Match identical tiles that have at least one open horizontal side. Clear all pairs to finish.">
+ function hasPair(board:string[]){for(let i=0;i<board.length;i++)if(board[i]&&openOn(board,i))for(let j=i+1;j<board.length;j++)if(board[i]===board[j]&&openOn(board,j))return true;return false}
+ function openOn(board:string[],i:number){return !!board[i]&&(i%4===0||!board[i-1]||i%4===3||!board[i+1])}
+ function reshuffle(board:string[]){const remaining=board.filter(Boolean);let next=board.slice();for(let attempt=0;attempt<1000;attempt++){const shuffled=shuffle(remaining);next=Array(16).fill('');let k=0;for(let i=0;i<16;i++)if(board[i])next[i]=shuffled[k++];if(hasPair(next))return next}return next}
+ function choose(i:number){if(!open(i))return;if(pick===null){P(i);return}if(pick===i){P(null);return}if(open(pick)&&tiles[pick]===tiles[i]){const n=[...tiles];n[pick]='';n[i]='';T(n);Q(v=>v+1);P(null);return}P(i)}
+ const remaining=tiles.filter(Boolean).length,stuck=remaining>0&&!hasPair(tiles);
+ return <Frame score={score} restart={()=>{T(reshuffle([...symbols,...symbols]));P(null);Q(0)}} tip="A tile is playable when its left or right side is open. Match two identical playable tiles. If no pair is available, shuffle the remaining tiles.">
  <div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{tiles.map((v,i)=><button key={i} disabled={!open(i)} onClick={()=>choose(i)} style={{height:72,...btn,background:pick===i?'#7965d2':'#e4d7b7',color:'#39415a',fontSize:22,opacity:v?(open(i)?1:.45):0.08,border:pick===i?'3px solid #fff':'1px solid #ffffff25'}}>{v}</button>)}</div>
+ {stuck&&<div style={{textAlign:'center'}}><p className="win">No matching open pair remains.</p><button className="action" onClick={()=>{T(reshuffle(tiles));P(null)}}>Shuffle remaining tiles</button></div>}
  {remaining===0&&<p className="win">All tiles cleared!</p>}
  </Frame>
 }
@@ -168,28 +198,93 @@ function Doodle(){
  </Frame>
 }
 function Match3(){
- const make=()=>Array.from({length:36},()=>rand(5));
- const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
- function findMatches(board:number[]){
-  const found=new Set<number>();  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
-   const k=r*6+c;
-   if(c<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){let end=c+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;for(let x=c;x<=end;x++)found.add(r*6+x)}
-   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){let end=r+2;while(end+1<6&&board[(end+1)*6+c]===board[k])end++;for(let y=r;y<=end;y++)found.add(y*6+c)}
-  }return found;
- }
+ const findMatches=(board:number[])=>{
+  const found=new Set<number>();
+  for(let r=0;r<6;r++)for(let col=0;col<6;col++){
+   const k=r*6+col;
+   if(col<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){let end=col+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;for(let x=col;x<=end;x++)found.add(r*6+x)}
+   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){let end=r+2;while(end+1<6&&board[(end+1)*6+col]===board[k])end++;for(let y=r;y<=end;y++)found.add(y*6+col)}
+  }
+  return found;
+ };
+ const hasMove=(board:number[])=>{
+  for(let i=0;i<36;i++)for(const j of [i%6<5?i+1:-1,i<30?i+6:-1])if(j>=0){const next=[...board];[next[i],next[j]]=[next[j],next[i]];if(findMatches(next).size)return true}
+  return false;
+ };
+ const make=()=>{for(let tries=0;tries<200;tries++){const board=Array.from({length:36},()=>rand(5));if(!findMatches(board).size&&hasMove(board))return board}return [0,0,2,4,0,2,3,1,0,4,3,3,3,0,3,1,2,1,0,2,4,4,0,3,3,1,2,2,3,4,3,0,3,1,2,2]};
+ const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0),[moves,M]=useState(0),[notice,N]=useState(''),[status,Z]=useState<'playing'|'won'|'lost'>('playing');
  function choose(i:number){
-  if(sel===null){S(i);return}if(sel===i){S(null);return}
+  if(status!=='playing')return;
+  if(sel===null){S(i);return}
+  if(sel===i){S(null);return}
   if(Math.abs(Math.floor(sel/6)-Math.floor(i/6))+Math.abs(sel%6-i%6)!==1){S(i);return}
-  const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];let cleared=findMatches(n);
-  if(!cleared.size){S(null);return}
+  const next=[...b];[next[sel],next[i]]=[next[i],next[sel]];
+  let cleared=findMatches(next);
+  if(!cleared.size){S(null);N('No match formed. Try a different adjacent gem.');return}
   let gained=0,rounds=0;
-  while(cleared.size&&rounds<20){gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
-   for(let c=0;c<6;c++){const remaining:number[]=[];for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5)}   cleared=findMatches(n);rounds++;
-  }B(n);Q(v=>v+gained);S(null);
+  while(cleared.size&&rounds<20){
+   gained+=cleared.size*10;cleared.forEach(k=>next[k]=-1);
+   for(let col=0;col<6;col++){const remaining:number[]=[];for(let row=5;row>=0;row--)if(next[row*6+col]>=0)remaining.push(next[row*6+col]);for(let row=5;row>=0;row--)next[row*6+col]=remaining[5-row]??rand(5)}
+   cleared=findMatches(next);rounds++;
+  }
+  const newScore=score+gained,newMoves=moves+1;
+  if(!hasMove(next)){B(make());N('No legal swaps remained, so the board was refreshed.')}else{B(next);N('')}
+  Q(newScore);M(newMoves);S(null);
+  if(newScore>=300)Z('won');else if(newMoves>=25)Z('lost');
  }
- return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
+ return <Frame score={score} restart={()=>{B(make());S(null);Q(0);M(0);N('');Z('playing')}} tip="Swap adjacent gems to make a line of 3 or more. Matches clear, gems fall and cascades score bonus points. Reach 300 points within 25 valid swaps.">
+ <div style={{display:'flex',justifyContent:'space-between',maxWidth:360,margin:'0 auto',color:'#b9c5df',fontSize:12}}><b>SWAPS {moves}/25</b><b>TARGET 300</b></div>
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} disabled={status!=='playing'} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div>
+ {notice&&<p className="tip">{notice}</p>}
+ {status==='won'&&<p className="win">Target reached! You scored {score} points in {moves} swaps.</p>}
+ {status==='lost'&&<p className="win">Out of swaps. Final score: {score}. Restart to try again.</p>}
+ </Frame>
 }
-function WaterSort(){const make=()=>{const a=shuffle(palette.slice(0,4).flatMap((_,i)=>Array(4).fill(i)));return [a.slice(0,4),a.slice(4,8),a.slice(8,12),a.slice(12,16),[]]};const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
+function WaterSort(){
+ const make=()=>{
+  // Reverse-scramble a solved board. Each inverse step leaves its source
+  // empty or showing the same colour, so the corresponding forward pour
+  // is legal. Reversing these steps gives a guaranteed solution.
+  let tubes:number[][]=[0,1,2,3].map(v=>Array(4).fill(v)).concat([[]]);
+  let previous:[number,number]|null=null;
+  for(let step=0;step<64;step++){
+   const candidates:[number,number][]=[];
+   for(let from=0;from<5;from++){
+    const source=tubes[from];if(!source.length)continue;
+    const color=source[source.length-1];let run=1;
+    for(let i=source.length-2;i>=0&&source[i]===color;i--)run++;
+    if(source.length>1&&run===1)continue;
+    for(let to=0;to<5;to++){
+     if(from===to||tubes[to].length>=4)continue;
+     if(previous&&previous[0]===to&&previous[1]===from)continue;
+     candidates.push([from,to]);
+    }
+   }
+   if(!candidates.length)break;
+   const [from,to]=candidates[rand(candidates.length)],next=tubes.map(tube=>[...tube]);
+   next[to].push(next[from].pop()!);tubes=next;previous=[from,to];
+  }
+  return tubes;
+ };
+ const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0),[history,H]=useState<number[][][]>([]),[message,N]=useState('');
+ const won=t.every(tube=>!tube.length||(tube.length===4&&tube.every(v=>v===tube[0])));
+ function choose(i:number){
+  if(won)return;
+  if(sel===null){if(t[i].length){S(i);N('')}return}
+  if(sel===i){S(null);return}
+  const next=t.map(tube=>[...tube]),color=next[sel][next[sel].length-1];
+  if(color!==undefined&&next[i].length<4&&(!next[i].length||next[i][next[i].length-1]===color)){
+   H(old=>[...old,t.map(tube=>[...tube])]);next[sel].pop();next[i].push(color);T(next);M(v=>v+1);N('');
+  }else N('Pour onto the same colour or an empty tube with room.');
+  S(null);
+ }
+ function undo(){if(!history.length)return;T(history[history.length-1].map(tube=>[...tube]));H(v=>v.slice(0,-1));M(v=>Math.max(0,v-1));S(null);N('Move undone.')}
+ return <Frame score={moves} restart={()=>{T(make());S(null);M(0);H([]);N('')}} tip="Tap a tube, then a destination. Pour one top ball onto the same colour or into an empty tube. Sort all four colours; undo a move if you need to recover.">
+ <div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} aria-label={'Tube '+(i+1)+(sel===i?', selected':'')} data-count={tube.length} data-top-color={tube[tube.length-1]??''} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>
+ <div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={undo} disabled={!history.length}>Undo move</button><span style={{color:'#aab4cf',alignSelf:'center',fontSize:12}}>UNDO {history.length}</span></div>
+ {message&&<p className="tip" role="status">{message}</p>}{won&&<p className="win">All water sorted! Puzzle complete in {moves} moves.</p>}
+ </Frame>
+}
 function Merge(){
  const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[6]=2;return a};
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);

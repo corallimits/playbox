@@ -15,8 +15,34 @@ function shuffle<T>(items: T[]): T[] {
 }
 
 function newBoard(): Board {
-  const balls = shuffle(COLORS.flatMap(color => Array(4).fill(color)));
-  return [balls.slice(0, 4), balls.slice(4, 8), balls.slice(8, 12), balls.slice(12, 16), []];
+  // Reverse-scramble a solved board. Each scramble step leaves the source
+  // empty or showing the same colour, so moving that ball back is a legal
+  // solving move. Reversing the scramble therefore gives a known solution.
+  let board: Board = [...COLORS.map(color => Array(4).fill(color)), []];
+  let previous: [number, number] | null = null;
+  for (let step = 0; step < 64; step++) {
+    const moves: [number, number][] = [];
+    for (let from = 0; from < board.length; from++) {
+      const source = board[from];
+      if (!source.length) continue;
+      const ball = source[source.length - 1];
+      let run = 1;
+      for (let i = source.length - 2; i >= 0 && source[i] === ball; i--) run++;
+      if (source.length > 1 && run === 1) continue;
+      for (let to = 0; to < board.length; to++) {
+        if (from === to || board[to].length >= 4) continue;
+        if (previous && previous[0] === to && previous[1] === from) continue;
+        moves.push([from, to]);
+      }
+    }
+    if (!moves.length) break;
+    const [from, to] = moves[Math.floor(Math.random() * moves.length)];
+    const next = board.map(tube => [...tube]);
+    next[to].push(next[from].pop()!);
+    board = next;
+    previous = [from, to];
+  }
+  return board;
 }
 
 function isSolved(board: Board): boolean {
@@ -28,18 +54,20 @@ export default function BallSort() {
   const [selected, setSelected] = useState<number | null>(null);
   const [moves, setMoves] = useState(0);
   const [history, setHistory] = useState<Board[]>([]);
+  const [message, setMessage] = useState('');
 
   function reset() {
     setBoard(newBoard());
     setSelected(null);
     setMoves(0);
     setHistory([]);
+    setMessage('');
   }
 
   function choose(index: number) {
     if (isSolved(board)) return;
     if (selected === null) {
-      if (board[index].length) setSelected(index);
+      if (board[index].length) { setSelected(index); setMessage(''); }
       return;
     }
     if (selected === index) {
@@ -51,6 +79,7 @@ export default function BallSort() {
     const target = board[index];
     const ball = source[source.length - 1];
     if (!ball || target.length >= 4 || (target.length > 0 && target[target.length - 1] !== ball)) {
+      setMessage('Pour onto the same colour or an empty tube with space.');
       setSelected(target.length ? index : null);
       return;
     }
@@ -60,6 +89,7 @@ export default function BallSort() {
     next[index].push(ball);
     setHistory(items => [...items, board.map(tube => [...tube])]);
     setBoard(next);
+    setMessage('');
     setMoves(count => count + 1);
     setSelected(null);
   }
@@ -70,6 +100,7 @@ export default function BallSort() {
     setHistory(items => items.slice(0, -1));
     setMoves(count => Math.max(0, count - 1));
     setSelected(null);
+    setMessage('');
   }
 
   const won = isSolved(board);
@@ -82,7 +113,7 @@ export default function BallSort() {
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'end', gap: 12, flexWrap: 'wrap', padding: '24px 4px 12px' }}>
         {board.map((tube, index) => (
-          <button key={index} type="button" onClick={() => choose(index)} aria-label={'Tube ' + (index + 1) + (selected === index ? ', selected' : '')}
+          <button key={index} type="button" onClick={() => choose(index)} aria-label={'Tube ' + (index + 1) + (selected === index ? ', selected' : '')} data-count={tube.length} data-top-color={tube[tube.length - 1] || ''}
             style={{ width: 54, height: 174, padding: 5, display: 'flex', flexDirection: 'column-reverse', justifyContent: 'flex-start', gap: 3, border: selected === index ? '3px solid #e7b75d' : '2px solid #9ba8b8', borderTop: 0, borderRadius: '0 0 13px 13px', background: selected === index ? '#f8f0df' : '#edf1f6', cursor: 'pointer', boxShadow: selected === index ? '0 0 0 3px #e7b75d33' : 'none' }}>
             {tube.map((ball, slot) => (
               <span key={slot} style={{ width: '100%', height: 34, flex: '0 0 34px', borderRadius: 7, background: ({ coral: '#f07870', blue: '#648bd8', gold: '#e9b84f', green: '#65b68a' } as Record<string, string>)[ball], boxShadow: 'inset 0 -3px 0 #00000018' }} />
@@ -94,6 +125,7 @@ export default function BallSort() {
         <button onClick={undo} disabled={!history.length} style={{ border: '1px solid #cbd3de', borderRadius: 8, padding: '9px 14px', background: '#fff', color: '#334155', fontWeight: 700, opacity: history.length ? 1 : .5 }}>Undo move</button>
       </div>
       <p className="tip">Tap a tube to pick up its top ball, then tap a tube with space and the same top colour (or an empty tube). Sort each colour into its own tube.</p>
+      {message && <p className="tip" role="status">{message}</p>}
       {won && <p className="win">All colours sorted. Puzzle complete!</p>}
     </div>
   );

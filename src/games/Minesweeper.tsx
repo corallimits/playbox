@@ -46,6 +46,7 @@ export default function Minesweeper() {
 
   function toggleFlag(index: number) {
     if (lost || won || board[index].open) return;
+    if (!board[index].flag && flags >= MINE_COUNT) return;
     const next = board.map(cell => ({ ...cell }));
     next[index].flag = !next[index].flag;
     setFlags(count => count + (next[index].flag ? 1 : -1));
@@ -93,7 +94,7 @@ export default function Minesweeper() {
   return (
     <div className="gamebox">
       <div className="scores">
-        <span>MINES <b>{MINE_COUNT}</b></span><span>FLAGS <b>{flags}</b></span>
+        <span>MINES LEFT <b>{MINE_COUNT - flags}</b></span><span>FLAGS <b>{flags}/{MINE_COUNT}</b></span>
         <button onClick={reset}><RotateCcw size={15} /> New board</button>
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
@@ -111,7 +112,7 @@ export default function Minesweeper() {
           </button>
         ))}
       </div>
-      <p className="tip">Reveal every safe square. On mobile, turn on Flag mode and tap a tile. On desktop, right-click also flags.</p>
+      <p className="tip">Reveal all 71 safe squares. Your first reveal is protected; flag up to 10 suspected mines. On mobile, use Flag mode; on desktop, right-click also flags.</p>
       {(lost || won) && <p className="win">{won ? 'Board cleared. You win!' : 'Boom! You hit a mine. Try again.'}</p>}
     </div>
   );
