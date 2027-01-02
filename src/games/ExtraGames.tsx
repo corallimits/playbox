@@ -61,20 +61,13 @@ function Sudoku(){
 }
 function BlockBlast(){const [b,B]=useState(Array(64).fill(false)),[score,Q]=useState(0),[shape,S]=useState(0);function place(i:number){const x=i%8,y=Math.floor(i/8),cells=shape===0?[[0,0],[1,0],[0,1],[1,1]]:shape===1?[[0,0],[1,0],[2,0]]:[[0,0],[0,1],[0,2]];if(cells.some(([dx,dy])=>x+dx>7||y+dy>7||b[(y+dy)*8+x+dx]))return;const n=[...b];cells.forEach(([dx,dy])=>n[(y+dy)*8+x+dx]=true);for(let r=0;r<8;r++)if(n.slice(r*8,r*8+8).every(Boolean))n.fill(false,r*8,r*8+8);for(let c=0;c<8;c++)if(Array.from({length:8},(_,r)=>n[r*8+c]).every(Boolean))for(let r=0;r<8;r++)n[r*8+c]=false;B(n);Q(v=>v+cells.length*10);S((shape+1)%3)}return <Frame score={score} restart={()=>{B(Array(64).fill(false));Q(0);S(0)}} tip="Place the next block on the board. Complete full rows or columns to clear them."><div style={{...gridStyle,gridTemplateColumns:'repeat(8,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>place(i)} style={{aspectRatio:'1',borderRadius:4,border:'1px solid #ffffff12',background:v?'#8b78e7':'#25324f'}}/>)}</div><p style={{textAlign:'center',color:'#aab4cf'}}>Next shape: {['Square','Line','Column'][shape]}</p></Frame>}
 function WordSearch(){
- const words=['CAT','SUN','MAP'];
- const letters=['C','A','T','Q','R','S','U','N','P','M','A','P','D','E','F','G'];
+ const words=['CAT','SUN','MAP'],letters=['C','A','T','Q','R','S','U','N','P','M','A','P','D','E','F','G'];
  const [found,F]=useState<string[]>([]),[pick,P]=useState<number[]>([]);
- function choose(i:number){
-  if(pick.includes(i))return;
-  if(pick.length){
-   const last=pick[pick.length-1],adjacent=Math.abs(Math.floor(last/4)-Math.floor(i/4))+Math.abs(last%4-i%4)===1;
-   if(!adjacent){P([]);if(letters[i]===words.find(w=>!found.includes(w))?.[0])P([i]);return}
-  }
-  const next=[...pick,i],s=next.map(j=>letters[j]).join('');
-  const word=words.find(w=>w===s&&!found.includes(w));
-  if(word){F(v=>[...v,word]);P([])}
-  else if(words.some(w=>w.startsWith(s)))P(next);
-  else P(letters[i]===words.find(w=>!found.includes(w))?.[0]?[i]:[]);
+ function choose(i:number){if(pick.includes(i))return;
+  if(pick.length){const last=pick[pick.length-1],adjacent=Math.abs(Math.floor(last/4)-Math.floor(i/4))+Math.abs(last%4-i%4)===1;
+   if(!adjacent){P([]);if(letters[i]===words.find(w=>!found.includes(w))?.[0])P([i]);return}}
+  const next=[...pick,i],s=next.map(j=>letters[j]).join(''),word=words.find(w=>w===s&&!found.includes(w));
+  if(word){F(v=>[...v,word]);P([])}else if(words.some(w=>w.startsWith(s)))P(next);else P(letters[i]===words.find(w=>!found.includes(w))?.[0]?[i]:[])
  }
  return <Frame score={found.length} restart={()=>{F([]);P([])}} tip="Find CAT, SUN and MAP by selecting neighbouring letters in sequence. Wrong paths reset automatically."><div style={{display:'flex',justifyContent:'center',gap:12,margin:12,color:'#b6c3df'}}>Find: {words.map(w=><b key={w} style={{color:found.includes(w)?'#82e0bd':'#fff',textDecoration:found.includes(w)?'line-through':'none'}}>{w}</b>)}</div><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:300}}>{letters.map((v,i)=><button key={i} onClick={()=>choose(i)} style={{height:58,...btn,background:pick.includes(i)?'#7664d4':'#263654',fontSize:20}}>{v}</button>)}</div>{found.length===3&&<p className="win">All words found!</p>}</Frame>
 }
@@ -87,35 +80,20 @@ function Match3(){
   const found=new Set<number>();
   for(let r=0;r<6;r++)for(let c=0;c<6;c++){
    const k=r*6+c;
-   if(c<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){
-    let end=c+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;
-    for(let x=c;x<=end;x++)found.add(r*6+x);
-   }
-   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){
-    let end=r+2;while(end+1<6&&board[(end+1)*6+c]===board[k])end++;
-    for(let y=r;y<=end;y++)found.add(y*6+c);
-   }
-  }
-  return found;
+   if(c<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){let end=c+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;for(let x=c;x<=end;x++)found.add(r*6+x)}
+   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){let end=r+2;while(end+1<6&&board[(end+1)*6+c]===board[k])end++;for(let y=r;y<=end;y++)found.add(y*6+c)}
+  }return found;
  }
  function choose(i:number){
-  if(sel===null){S(i);return}
-  if(sel===i){S(null);return}
+  if(sel===null){S(i);return}if(sel===i){S(null);return}
   if(Math.abs(Math.floor(sel/6)-Math.floor(i/6))+Math.abs(sel%6-i%6)!==1){S(i);return}
-  const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];
-  let cleared=findMatches(n);
+  const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];let cleared=findMatches(n);
   if(!cleared.size){S(null);return}
   let gained=0,rounds=0;
-  while(cleared.size&&rounds<20){
-   gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
-   for(let c=0;c<6;c++){
-    const remaining:number[]=[];
-    for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);
-    for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5);
-   }
+  while(cleared.size&&rounds<20){gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
+   for(let c=0;c<6;c++){const remaining:number[]=[];for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5)}
    cleared=findMatches(n);rounds++;
-  }
-  B(n);Q(v=>v+gained);S(null);
+  }B(n);Q(v=>v+gained);S(null);
  }
  return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
 }
@@ -123,18 +101,10 @@ function WaterSort(){const make=()=>{const a=shuffle(palette.slice(0,4).flatMap(
 function Merge(){
  const initial=()=>{const a=Array(16).fill(0);a[5]=2;a[10]=2;return a};
  const [b,B]=useState(initial),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
- function addTile(){
-  const empty=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;
-  const n=[...b];n[empty[rand(empty.length)]]=Math.random()<.9?2:4;B(n);
- }
- function choose(i:number){
-  if(!b[i]){S(null);return}
-  if(sel===null){S(i);return}
-  if(sel===i){S(null);return}
+ function addTile(){const empty=b.map((v,i)=>v===0?i:-1).filter(i=>i>=0);if(!empty.length)return;const n=[...b];n[empty[rand(empty.length)]]=Math.random()<.9?2:4;B(n)}
+ function choose(i:number){if(!b[i]){S(null);return}if(sel===null){S(i);return}if(sel===i){S(null);return}
   const adjacent=Math.abs(Math.floor(sel/4)-Math.floor(i/4))+Math.abs(sel%4-i%4)===1;
-  if(adjacent&&b[sel]===b[i]){
-   const n=[...b],value=n[sel]*2;n[sel]=value;n[i]=0;B(n);Q(v=>v+value);S(null);
-  }else S(i);
+  if(adjacent&&b[sel]===b[i]){const n=[...b],value=n[sel]*2;n[sel]=value;n[i]=0;B(n);Q(v=>v+value);S(null)}else S(i)
  }
  return <Frame score={score} restart={()=>{B(initial());S(null);Q(0)}} tip="Select a numbered tile, then an adjacent tile with the same value. They merge into a doubled tile. Add new tiles to keep playing."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Cell '+(i+1)+(v?', '+v:' empty')} style={{height:65,...btn,background:sel===i?'#a18be8':v?'#7968ba':'#1c2944',border:sel===i?'2px solid #fff':'1px solid #ffffff25',fontSize:20}}>{v||''}</button>)}</div><div style={{textAlign:'center'}}><button className="action" onClick={addTile} disabled={b.every(Boolean)}>Add tile</button></div></Frame>
 }
@@ -148,7 +118,34 @@ function Runner(){
  {lane===i&&<div style={{position:'absolute',bottom:14,left:'35%',width:'30%',height:28,borderRadius:7,background:'#85d7b2',boxShadow:'0 0 12px #85d7b288'}}/>}
  </div>)}</div><div style={{display:'flex',justifyContent:'center',gap:8,marginTop:10}}>{[0,1,2].map(i=><button key={i} style={btn} onClick={()=>L(i)} disabled={dead}>Lane {i+1}</button>)}</div>{dead&&<p className="win">You crashed. Score {score}. Restart to race again.</p>}</Frame>
 }
-function Brick(){const [p,P]=useState(50),[ball,B]=useState(50),[score,Q]=useState(0),[miss,M]=useState(0);function hit(){Q(v=>v+1);B(rand(90)+5);if(score>10)M(v=>v+1)}return <Frame score={score} restart={()=>{P(50);B(50);Q(0);M(0)}} tip="Move the paddle under the ball and tap Bounce. Each hit breaks a brick."><div style={{height:210,position:'relative',background:'#17243e',borderRadius:12,overflow:'hidden'}}><div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:4,padding:10}}>{Array.from({length:18},(_,i)=><div key={i} style={{height:16,borderRadius:3,background:i<18-score?'#e69b66':'transparent'}}/>)}</div><div style={{position:'absolute',left:ball+'%',top:110,width:13,height:13,borderRadius:'50%',background:'#fff'}}/><div style={{position:'absolute',bottom:12,left:p+'%',width:65,height:10,transform:'translateX(-50%)',borderRadius:8,background:'#a997ff'}}/></div><div style={{display:'flex',justifyContent:'center',gap:8,marginTop:10}}><button style={btn} onClick={()=>P(v=>Math.max(10,v-10))}><ArrowLeft/></button><button className="action" onClick={hit}>Bounce</button><button style={btn} onClick={()=>P(v=>Math.min(90,v+10))}><ArrowRight/></button></div></Frame>}
+function Brick(){
+ const initial=()=>({x:50,y:145,vx:1.8,vy:-2.2,paddle:50,bricks:Array(18).fill(true),score:0,over:false,won:false});
+ const [w,W]=useState(initial);
+ useEffect(()=>{if(w.over||w.won)return;const t=window.setInterval(()=>W(v=>{
+  if(v.over||v.won)return v;
+  let x=v.x+v.vx,y=v.y+v.vy,vx=v.vx,vy=v.vy,bricks=[...v.bricks],score=v.score;
+  if(x<2||x>98)vx=-vx;
+  if(y<3)vy=Math.abs(vy);
+  if(y>178&&y<194&&vy>0&&Math.abs(x-v.paddle)<13){vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
+  if(y>210)return {...v,x,y,over:true};
+  const col=Math.floor(x/100*6),row=Math.floor(y/18),bi=row*6+col;
+  if(row>=0&&row<3&&col>=0&&col<6&&bricks[bi]){bricks[bi]=false;score+=10;vy=-vy}
+  const won=bricks.every(z=>!z);
+  return {...v,x,y,vx,vy,bricks,score,over:false,won};
+ }),25);return()=>window.clearInterval(t)},[w.over,w.won]);
+ function reset(){W(initial())}
+ function move(d:number){W(v=>({...v,paddle:Math.max(8,Math.min(92,v.paddle+d))}))}
+ return <Frame score={w.score} restart={reset} tip="Move the paddle to keep the ball in play. The ball moves automatically; clear all 18 bricks to win.">
+ <div style={{height:230,position:'relative',background:'#17243e',borderRadius:12,overflow:'hidden',touchAction:'none'}}>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:4,padding:10}}>{w.bricks.map((on,i)=><div key={i} style={{height:17,borderRadius:3,background:on?palette[i%palette.length]:'transparent',boxShadow:on?'inset 0 2px #ffffff55,0 2px 5px #0003':'none'}}/>)}</div>
+ <div style={{position:'absolute',left:w.x+'%',top:w.y,width:12,height:12,transform:'translate(-50%,-50%)',borderRadius:'50%',background:'#fff',boxShadow:'0 0 10px #ffffff99'}}/>
+ <div style={{position:'absolute',bottom:10,left:w.paddle+'%',width:62,height:10,transform:'translateX(-50%)',borderRadius:8,background:'#a997ff',boxShadow:'0 0 12px #a997ff77'}}/>
+ <div style={{position:'absolute',top:4,right:9,color:'#dce5ff',fontSize:10}}>BRICKS {w.bricks.filter(Boolean).length}</div>
+ </div>
+ <div style={{display:'flex',justifyContent:'center',gap:10,marginTop:12}}><button style={btn} onClick={()=>move(-9)} aria-label="Move paddle left"><ArrowLeft/></button><button style={btn} onClick={()=>move(9)} aria-label="Move paddle right"><ArrowRight/></button></div>
+ {w.over&&<p className="win">Ball lost. Score {w.score}. Restart to try again.</p>}{w.won&&<p className="win">All bricks cleared. You win!</p>}
+ </Frame>
+}
 function Paper(){const [b,B]=useState(Array(100).fill(0)),[pos,P]=useState(44),[score,Q]=useState(0);function step(d:number){const n=pos+d;if(n<0||n>=100)return;const a=[...b];a[n]=1;B(a);P(n);Q(v=>v+1)}return <Frame score={score} restart={()=>{B(Array(100).fill(0));P(44);Q(0)}} tip="Expand your coloured territory one square at a time. Claim as much space as possible."><div style={{...gridStyle,gridTemplateColumns:'repeat(10,1fr)',maxWidth:350}}>{b.map((v,i)=><button key={i} onClick={()=>{if(Math.abs(i%10-pos%10)+Math.abs(Math.floor(i/10)-Math.floor(pos/10))===1){B(a=>a.map((x,k)=>k===i?1:x));P(i);Q(s=>s+1)}}} style={{aspectRatio:'1',padding:0,border:0,background:i===pos?'#fff':v?'#70c9aa':'#293653'}}/>)}</div><div style={{display:'flex',justifyContent:'center',gap:8}}><button style={btn} onClick={()=>step(-10)}>Up</button><button style={btn} onClick={()=>step(-1)}>Left</button><button style={btn} onClick={()=>step(1)}>Right</button><button style={btn} onClick={()=>step(10)}>Down</button></div></Frame>}
 function DrawSave(){const [points,P]=useState<[number,number][]>([]),[saved,S]=useState(false);function point(e:React.PointerEvent<HTMLDivElement>){const r=e.currentTarget.getBoundingClientRect();P(v=>[...v,[Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]])}return <Frame score={saved?1:0} restart={()=>{P([]);S(false)}} tip="Draw a real barrier with your mouse or finger. Release to test your line against the falling hazard."><div style={{height:250,position:'relative',borderRadius:12,background:'linear-gradient(#d8e9f4,#93b9d2)',overflow:'hidden',touchAction:'none'}} onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);P([]);S(false);point(e)}} onPointerMove={e=>{if(e.buttons===1)point(e)}} onPointerUp={()=>S(points.length>2)}><div style={{position:'absolute',top:35,left:'45%',fontSize:34,color:'#24364a'}}>●</div><div style={{position:'absolute',bottom:8,left:0,right:0,textAlign:'center',color:'#9e3d4d'}}>▲ ▲ ▲ ▲ ▲</div><svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}><polyline points={points.map(p=>p[0]+','+p[1]).join(' ')} fill="none" stroke="#34465e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></div>{saved&&<p className="win">Barrier drawn. The protection line is in place.</p>}</Frame>}
 function Clicker(){const [coins,C]=useState(0),[power,P]=useState(1),[cost,K]=useState(10);return <Frame score={coins} restart={()=>{C(0);P(1);K(10)}} tip="Tap the core to earn coins. Buy upgrades to increase the value of every tap."><div style={{display:'grid',placeItems:'center',padding:25,gap:18}}><button onClick={()=>C(v=>v+power)} style={{width:150,height:150,borderRadius:'50%',border:'8px solid #d6c5ff',background:'radial-gradient(circle,#bba8ff,#6453b6)',fontSize:34,color:'#fff',boxShadow:'0 0 35px #a997ff66'}}>+{power}</button><b style={{fontSize:22,color:'#f2d68b'}}>{coins} coins</b><button style={btn} disabled={coins<cost} onClick={()=>{C(v=>v-cost);P(v=>v+1);K(v=>Math.ceil(v*1.7))}}>Upgrade tap — {cost}</button></div></Frame>}
