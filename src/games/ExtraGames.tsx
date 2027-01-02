@@ -199,7 +199,7 @@ function Match3(){
   for(let i=0;i<36;i++)for(const j of [i%6<5?i+1:-1,i<30?i+6:-1])if(j>=0){const next=[...board];[next[i],next[j]]=[next[j],next[i]];if(findMatches(next).size)return true}
   return false;
  };
- const make=()=>{for(let tries=0;tries<200;tries++){const board=Array.from({length:36},()=>rand(5));if(!findMatches(board).size&&hasMove(board))return board}return Array.from({length:36},(_,i)=>(Math.floor(i/6)+i%6)%5)};
+ const make=()=>{for(let tries=0;tries<200;tries++){const board=Array.from({length:36},()=>rand(5));if(!findMatches(board).size&&hasMove(board))return board}return [0,0,2,4,0,2,3,1,0,4,3,3,3,0,3,1,2,1,0,2,4,4,0,3,3,1,2,2,3,4,3,0,3,1,2,2]};
  const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0),[moves,M]=useState(0),[notice,N]=useState(''),[status,Z]=useState<'playing'|'won'|'lost'>('playing');
  function choose(i:number){
   if(status!=='playing')return;
