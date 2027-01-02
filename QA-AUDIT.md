@@ -139,3 +139,22 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 - The arcade code itself is deployed to Vercel production from commit `74716d616a49defa663295d273090f66fde74368`; deployment `dpl_4DG641sWtZeVWdeFdAJBHhYzSqBj` is READY.
 - The test-only correction is on GitHub main and does not change the deployed game bundle. The successful 84/84 Actions run is for the test-correction commit; the later documentation-only commit did not change executable code.
 - Automated tests cover route rendering, basic interaction, browser errors, mobile horizontal overflow and selected deterministic gameplay paths. They do not replace human playtesting of every game's balance, physics feel and touch responsiveness. No ads have been enabled.
+
+
+## Day 5 — mobile usability and responsive compatibility
+
+### Responsive and touch improvements
+- Added narrow-screen safeguards for the page, game panels, score rows, game boards and long game titles to reduce horizontal overflow and clipped content.
+- Added mobile-specific spacing and type scaling for compact portrait screens, including safe-area padding.
+- Improved primary control hit areas and touch-action behavior to reduce accidental browser gestures while playing.
+- Added a compact landscape layout for short-height screens so the game panel and controls remain usable without forcing device orientation.
+- Added tablet and desktop responsive constraints while preserving the existing desktop layout.
+- Improved Connect Four column hit areas on narrow phones while retaining the full seven-column board.
+
+### Day 5 automated verification
+- The production TypeScript/Vite build passed on the final Day 5 code commit.
+- Expanded Playwright coverage checks all 30 game routes at four viewport sizes: 320×640, 390×844, 844×390 and 1280×800.
+- Checks include horizontal document overflow, game-panel bounds and primary-control minimum dimensions.
+- Final GitHub Actions run on commit `54a3d59ade3e1e7c34e3c...` completed successfully: **152/152 browser checks passed** across desktop Chromium and Pixel 7 mobile Chromium profiles. The run includes the existing gameplay regression checks and all-game responsive viewport checks.
+- Production build and browser tests passed; the final CI run is https://github.com/corallimits/playbox/actions/runs/53264414681.
+- These are automated browser-emulation checks. They do not replace hands-on testing on physical iOS and Android devices, including different browsers, device safe areas, touch latency and real-world orientation changes.
