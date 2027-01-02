@@ -59,20 +59,32 @@ function FlyingBird(){
 }
 function Bubble(){
  const make=()=>Array.from({length:42},(_,i)=>Math.floor(i/7)<3?rand(4):-1);
- const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false);
- function fire(col:number){if(over)return;const n=[...b];let row=5;while(row>=0&&n[row*7+col]<0)row--;if(row<0){O(true);return}row++;if(row>5)return;const start=row*7+col;n[start]=shot;
+ const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false);
+ function fire(col:number){
+  if(over||won)return;
+  const n=[...b];let row=5;
+  while(row>=0&&n[row*7+col]>=0)row--;
+  if(row<0){O(true);return}
+  const start=row*7+col;n[start]=shot;
   const stack=[start],same:number[]=[],seen=new Set<number>();
-  while(stack.length){const k=stack.pop()!;if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7)}
+  while(stack.length){
+   const k=stack.pop()!;
+   if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;
+   seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);
+   if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7);
+  }
   if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10)}
-  else if(n.every(v=>v>=0))O(true);
+  const left=n.filter(v=>v>=0).length;
   B(n);S(rand(4));
+  if(left===0)W(true);
+  else if(n.every(v=>v>=0))O(true);
  }
  const remaining=b.filter(v=>v>=0).length;
- return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
+ return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:5,width:'min(100%,390px)',margin:'14px auto',padding:8,borderRadius:12,background:'#17243e'}}>
- {b.map((v,i)=><button key={i} disabled={v<0||over} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
+ {b.map((v,i)=><button key={i} disabled={v<0||over||won} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
  </div><div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
- {remaining===0&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
+ {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
  </Frame>
 }
 function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
