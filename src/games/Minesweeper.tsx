@@ -8,9 +8,7 @@ type Cell = { mine: boolean; open: boolean; flag: boolean };
 function makeBoard(): Cell[] {
   const ids = new Set<number>();
   while (ids.size < MINE_COUNT) ids.add(Math.floor(Math.random() * SIZE * SIZE));
-  return Array.from({ length: SIZE * SIZE }, (_, i) => ({
-    mine: ids.has(i), open: false, flag: false,
-  }));
+  return Array.from({ length: SIZE * SIZE }, (_, i) => ({ mine: ids.has(i), open: false, flag: false }));
 }
 
 export default function Minesweeper() {
@@ -22,22 +20,15 @@ export default function Minesweeper() {
 
   const adjacent = useMemo(() => board.map((_, i) => {
     let count = 0;
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const x = i % SIZE + dx;
-        const y = Math.floor(i / SIZE) + dy;
-        if (x >= 0 && x < SIZE && y >= 0 && y < SIZE && board[y * SIZE + x].mine) count++;
-      }
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = i % SIZE + dx, y = Math.floor(i / SIZE) + dy;
+      if (x >= 0 && x < SIZE && y >= 0 && y < SIZE && board[y * SIZE + x].mine) count++;
     }
     return count;
   }), [board]);
 
   function reset() {
-    setBoard(makeBoard());
-    setLost(false);
-    setWon(false);
-    setFlags(0);
-    setFlagMode(false);
+    setBoard(makeBoard()); setLost(false); setWon(false); setFlags(0); setFlagMode(false);
   }
 
   function toggleFlag(index: number) {
@@ -49,35 +40,26 @@ export default function Minesweeper() {
   }
 
   function reveal(index: number) {
-    if (lost || won || board[index].open || board[index].flag) return;
-    if (flagMode) {
-      toggleFlag(index);
-      return;
-    }
+    if (lost || won || board[index].open) return;
+    if (flagMode) { toggleFlag(index); return; }
+    if (board[index].flag) return;
+
     const next = board.map(cell => ({ ...cell }));
     if (next[index].mine) {
       next.forEach(cell => { if (cell.mine) cell.open = true; });
-      setBoard(next);
-      setLost(true);
-      return;
+      setBoard(next); setLost(true); return;
     }
 
-    const queue = [index];
-    const seen = new Set<number>();
+    const queue = [index], seen = new Set<number>();
     while (queue.length) {
       const current = queue.pop()!;
       if (seen.has(current) || next[current].open || next[current].mine || next[current].flag) continue;
-      seen.add(current);
-      next[current].open = true;
+      seen.add(current); next[current].open = true;
       if (adjacent[current] === 0) {
-        const x = current % SIZE;
-        const y = Math.floor(current / SIZE);
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const nx = x + dx;
-            const ny = y + dy;
-            if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) queue.push(ny * SIZE + nx);
-          }
+        const x = current % SIZE, y = Math.floor(current / SIZE);
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy;
+          if (nx >= 0 && nx < SIZE && ny >= 0 && ny < SIZE) queue.push(ny * SIZE + nx);
         }
       }
     }
@@ -88,30 +70,20 @@ export default function Minesweeper() {
   return (
     <div className="gamebox">
       <div className="scores">
-        <span>MINES <b>{MINE_COUNT}</b></span>
-        <span>FLAGS <b>{flags}</b></span>
+        <span>MINES <b>{MINE_COUNT}</b></span><span>FLAGS <b>{flags}</b></span>
         <button onClick={reset}><RotateCcw size={15} /> New board</button>
       </div>
       <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 12 }}>
-        <button
-          type="button"
-          aria-pressed={flagMode}
-          onClick={() => setFlagMode(value => !value)}
-          disabled={lost || won}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: '1px solid #b8c4d2', borderRadius: 8, padding: '9px 13px', background: flagMode ? '#dce9ff' : '#fff', color: '#26364a', fontWeight: 700 }}
-        >
+        <button type="button" aria-pressed={flagMode} onClick={() => setFlagMode(value => !value)} disabled={lost || won}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 7, border: '1px solid #b8c4d2', borderRadius: 8, padding: '9px 13px', background: flagMode ? '#dce9ff' : '#fff', color: '#26364a', fontWeight: 700 }}>
           <Flag size={15} /> {flagMode ? 'Flag mode on — tap a tile' : 'Flag mode'}
         </button>
       </div>
       <div className="mines">
         {board.map((cell, index) => (
-          <button
-            key={index}
-            className={cell.open ? 'revealed' : ''}
-            onClick={() => reveal(index)}
+          <button key={index} className={cell.open ? 'revealed' : ''} onClick={() => reveal(index)}
             onContextMenu={event => { event.preventDefault(); toggleFlag(index); }}
-            aria-label={cell.open ? (cell.mine ? 'Mine' : adjacent[index] ? adjacent[index] + ' nearby mines' : 'Empty') : cell.flag ? 'Flagged tile' : 'Hidden tile'}
-          >
+            aria-label={cell.open ? (cell.mine ? 'Mine' : adjacent[index] ? adjacent[index] + ' nearby mines' : 'Empty') : cell.flag ? 'Flagged tile' : 'Hidden tile'}>
             {cell.flag ? '⚑' : cell.open ? (cell.mine ? '✹' : adjacent[index] || '') : ''}
           </button>
         ))}
