@@ -94,18 +94,32 @@ function Bubble(){
 }
 function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
 function Sudoku(){
- const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9]; const [b,B]=useState(puzzle),[sel,S]=useState(0); function valid(board:number[]){
+ const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9];
+ const [b,B]=useState(puzzle),[sel,S]=useState(0),[message,M]=useState('');
+ function valid(board:number[]){
   for(let r=0;r<9;r++){const vals=board.slice(r*9,r*9+9).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
-  for(let c=0;c<9;c++){const vals=Array.from({length:9},(_,r)=>board[r*9+c]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
-  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const vals:number[]=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++){const v=board[(br*3+r)*9+bc*3+c];if(v)vals.push(v)}if(new Set(vals).size!==vals.length)return false}
+  for(let col=0;col<9;col++){const vals=Array.from({length:9},(_,r)=>board[r*9+col]).filter(Boolean);if(new Set(vals).size!==vals.length)return false}
+  for(let br=0;br<3;br++)for(let bc=0;bc<3;bc++){const vals:number[]=[];for(let r=0;r<3;r++)for(let col=0;col<3;col++){const v=board[(br*3+r)*9+bc*3+col];if(v)vals.push(v)}if(new Set(vals).size!==vals.length)return false}
   return true;
  }
- const complete=b.every(Boolean)&&valid(b),errors=!valid(b);
- return <Frame score={b.filter(Boolean).length-puzzle.filter(Boolean).length} restart={()=>{B(puzzle);S(0)}} tip="Select an empty cell and enter a digit. Rows, columns and 3×3 boxes must contain 1–9 without repeats.">
- <div style={{...gridStyle,gridTemplateColumns:'repeat(9,1fr)',maxWidth:360,gap:2}}>{b.map((v,i)=><button key={i} onClick={()=>S(i)} aria-label={'Cell '+(Math.floor(i/9)+1)+','+(i%9+1)+(v?', '+v:' empty')} style={{height:36,padding:0,border:'1px solid #657493',background:sel===i?'#6c5ab4':v?'#283653':'#18243b',color:puzzle[i]?'#fff':'#bce5ff',fontWeight:800,outline:sel===i?'2px solid #c5b7ff':'none'}}>{v||''}</button>)}</div>
- <div style={{display:'flex',justifyContent:'center',gap:5,flexWrap:'wrap'}}>{Array.from({length:9},(_,i)=><button key={i} style={btn} onClick={()=>{if(!puzzle[sel]){const n=[...b];n[sel]=i+1;B(n)}}}>{i+1}</button>)}<button style={btn} onClick={()=>{if(!puzzle[sel]){const n=[...b];n[sel]=0;B(n)}}}>Erase</button></div>
- {errors&&<p className="win" style={{background:'#e36c6c18',borderColor:'#e36c6c55',color:'#ffb2b2'}}>There is a duplicate in a row, column or box.</p>}
- {complete&&<p className="win">Puzzle solved correctly. Well done!</p>}
+ function canPlace(index:number,value:number){
+  const row=Math.floor(index/9),col=index%9;
+  for(let i=0;i<9;i++)if((i!==col&&b[row*9+i]===value)||(i!==row&&b[i*9+col]===value))return false;
+  const br=Math.floor(row/3)*3,bc=Math.floor(col/3)*3;
+  for(let r=br;r<br+3;r++)for(let x=bc;x<bc+3;x++){const i=r*9+x;if(i!==index&&b[i]===value)return false}
+  return true;
+ }
+ const complete=b.every(Boolean)&&valid(b);
+ function enter(value:number){
+  if(puzzle[sel])return;
+  if(!canPlace(sel,value)){M('That digit conflicts with this row, column or 3×3 box.');return}
+  const next=[...b];next[sel]=value;B(next);M('');
+ }
+ return <Frame score={b.filter(Boolean).length-puzzle.filter(Boolean).length} restart={()=>{B(puzzle);S(0);M('')}} tip="Fill every empty cell with 1–9. Each row, column and 3×3 box must contain each digit once. Conflicting entries are rejected.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(9,1fr)',maxWidth:360,gap:2}}>{b.map((v,i)=><button key={i} onClick={()=>{S(i);M('')}} aria-label={'Cell '+(Math.floor(i/9)+1)+','+(i%9+1)+(v?', '+v:' empty')} style={{height:36,padding:0,border:'1px solid #657493',background:sel===i?'#6c5ab4':v?'#283653':'#18243b',color:puzzle[i]?'#fff':'#bce5ff',fontWeight:800,outline:sel===i?'2px solid #c5b7ff':'none'}}>{v||''}</button>)}</div>
+ <div style={{display:'flex',justifyContent:'center',gap:5,flexWrap:'wrap'}}>{Array.from({length:9},(_,i)=><button key={i} style={btn} disabled={!!puzzle[sel]||complete} onClick={()=>enter(i+1)}>{i+1}</button>)}<button style={btn} disabled={!!puzzle[sel]||complete} onClick={()=>{const next=[...b];next[sel]=0;B(next);M('')}}>Erase</button></div>
+ {message&&<p className="win" style={{background:'#e36c6c18',borderColor:'#e36c6c55',color:'#ffb2b2'}}>{message}</p>}
+ {complete&&<p className="win">Puzzle solved correctly. Every row, column and box is valid.</p>}
  </Frame>
 }
 function BlockBlast(){
