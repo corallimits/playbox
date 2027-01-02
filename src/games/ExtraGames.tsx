@@ -7,8 +7,18 @@ const rand = (n:number) => Math.floor(Math.random()*n);
 const shuffle = <T,>(a:T[]) => [...a].sort(()=>Math.random()-.5);
 const btn:React.CSSProperties={border:'1px solid #ffffff25',borderRadius:10,padding:'10px 14px',background:'#2b3a5d',color:'#fff',fontWeight:700};
 const gridStyle:React.CSSProperties={display:'grid',gap:5,margin:'16px auto',width:'min(100%,420px)'};
+const STORAGE_PREFIX='playbox:v1:';
+function readBest(id:string):number {
+ try { const value=Number(window.localStorage.getItem(STORAGE_PREFIX+'best:'+id)); return Number.isFinite(value)&&value>0?value:0; }
+ catch { return 0; }
+}
+function writeBest(id:string,value:number):void {
+ try { window.localStorage.setItem(STORAGE_PREFIX+'best:'+id,String(value)); } catch { /* Storage may be disabled or full; gameplay must continue. */ }
+}
 function Frame({children,score,restart,tip}:{children:React.ReactNode;score?:number;restart:()=>void;tip:string}) {
- return <div className="gamebox"><div className="scores"><span>SCORE <b>{score??0}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
+ const [best,setBest]=useState(()=>readBest(window.location.pathname.split('/').filter(Boolean).pop()||'game'));
+ useEffect(()=>{if(score===undefined)return;const next=Math.max(best,score);if(next!==best){setBest(next);writeBest(window.location.pathname.split('/').filter(Boolean).pop()||'game',next)}},[score,best]);
+ return <div className="gamebox"><div className="scores"><span>SCORE <b>{score??0}</b></span><span>BEST <b>{best}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
 }
 function ColorSwitch(){
  const colors=['#ff6482','#70c8ff','#ffd166','#8ee0b2'];
