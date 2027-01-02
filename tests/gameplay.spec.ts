@@ -12,6 +12,9 @@ test('Bubble Shooter accepts a shot and restart resets the board', async ({ page
   const before = await left.textContent();
   await page.getByRole('button', { name: 'Shoot into column 1' }).first().click();
   await expect(left).not.toHaveText(before || '');
+  const board = page.locator('.gamebox > div button');
+  await expect(board.nth(21)).toHaveCSS('opacity', '1');
+  await expect(board.nth(28)).toHaveCSS('opacity', '0');
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
 });
