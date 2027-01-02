@@ -39,10 +39,10 @@ test('Water Sort allows a legal pour and undo', async ({ page }) => {
   await openGame(page, /Water Sort Puzzle/i);
   const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   await expect(tubes).toHaveCount(5);
-  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => {
-    const balls = Array.from(node.querySelectorAll('span')) as HTMLSpanElement[];
-    return { count: balls.length, top: balls[balls.length - 1]?.style.background || '' };
-  }));
+  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => ({
+    count: Number(node.getAttribute('data-count')),
+    top: node.getAttribute('data-top-color') || ''
+  })));
   let source = -1, destination = -1;
   for (let from = 0; from < tubeInfo.length && source < 0; from++) {
     if (!tubeInfo[from].count) continue;
@@ -83,10 +83,10 @@ test('Ball Sort starts with a legal move and supports undo', async ({ page }) =>
   await openGame(page, /Ball Sort/i);
   const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   await expect(tubes).toHaveCount(5);
-  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => {
-    const balls = Array.from(node.querySelectorAll('span')) as HTMLSpanElement[];
-    return { count: balls.length, top: balls[balls.length - 1]?.style.background || '' };
-  }));
+  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => ({
+    count: Number(node.getAttribute('data-count')),
+    top: node.getAttribute('data-top-color') || ''
+  })));
   let source = -1, destination = -1;
   for (let from = 0; from < tubeInfo.length && source < 0; from++) {
     if (!tubeInfo[from].count) continue;
