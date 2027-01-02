@@ -28,21 +28,23 @@ function Helix(){
  </div></Frame>
 }
 function FruitSlice(){
- const make=()=>Array.from({length:5},(_,i)=>({id:i,x:12+rand(76),y:18+rand(62),kind:rand(5)===0?'bomb':'fruit',age:0}));
+ const make=()=>Array.from({length:3},(_,i)=>({id:i,x:18+rand(64),y:285+rand(35),vx:(rand(11)-5)*.12,vy:-4.5-rand(18)*.12,kind:rand(6)===0?'bomb':'fruit'}));
  const [items,I]=useState(make),[score,Q]=useState(0),[lives,L]=useState(3),[over,O]=useState(false);
  useEffect(()=>{if(over)return;const timer=window.setInterval(()=>I(old=>{
-  const next=old.map(v=>({...v,age:v.age+1}));
-  const missed=next.filter(v=>v.age>=4&&v.kind==='fruit').length;
+  const moved=old.map(v=>({...v,x:v.x+v.vx,y:v.y+v.vy,vy:v.vy+.17}));
+  const missed=moved.filter(v=>v.y>325&&v.kind==='fruit').length;
   if(missed)L(n=>Math.max(0,n-missed));
-  const keep=next.filter(v=>v.age<4);
-  return [...keep,...Array.from({length:Math.max(0,5-keep.length)},(_,i)=>({id:Date.now()+i+rand(999),x:8+rand(84),y:12+rand(72),kind:rand(5)===0?'bomb':'fruit',age:0}))];
- }),650);return()=>window.clearInterval(timer)},[over]);
+  const keep=moved.filter(v=>v.y<=325);
+  const count=score>=100?2:1;
+  const spawn=Array.from({length:Math.max(0,count-(keep.length))},(_,i)=>({id:Date.now()+i+rand(9999),x:18+rand(64),y:305+rand(25),vx:(rand(11)-5)*.12,vy:-4.8-rand(20)*.12-(score>=60?.8:0),kind:rand(score>=80?4:6)===0?'bomb':'fruit'}));
+  return [...keep,...spawn];
+ }),32);return()=>window.clearInterval(timer)},[over,score]);
  useEffect(()=>{if(lives<=0)O(true)},[lives]);
- function sliceAt(e:React.PointerEvent<HTMLDivElement>){if(over)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*100;const hit=items.find(v=>Math.hypot(v.x-x,v.y-y)<13);if(!hit)return;if(hit.kind==='bomb'){O(true);return}I(v=>v.filter(t=>t.id!==hit.id));Q(v=>v+10)}
- return <Frame score={score} restart={()=>{I(make());Q(0);L(3);O(false)}} tip="Swipe or tap across fruit to slice it. Avoid bombs and do not let fruit fall away. You have three lives.">
+ function sliceAt(e:React.PointerEvent<HTMLDivElement>){if(over)return;const r=e.currentTarget.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*100,y=(e.clientY-r.top)/r.height*300;const hit=items.find(v=>Math.hypot((v.x-x)*r.width/100,v.y-y)<24);if(!hit)return;if(hit.kind==='bomb'){O(true);return}I(v=>v.filter(t=>t.id!==hit.id));Q(v=>v+10)}
+ return <Frame score={score} restart={()=>{I(make());Q(0);L(3);O(false)}} tip="Swipe through fruit as it launches and falls. Avoid bombs and missed fruit; waves become faster as your score rises.">
  <div onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);sliceAt(e)}} onPointerMove={e=>{if(e.buttons===1)sliceAt(e)}} style={{height:300,position:'relative',overflow:'hidden',borderRadius:14,background:'linear-gradient(#203a62,#111d35)',touchAction:'none',border:'1px solid #ffffff1c'}}>
- <div style={{position:'absolute',top:10,left:12,color:'#dbe5ff',fontWeight:800,fontSize:12}}>LIVES {lives}</div>
- {items.map(v=><div key={v.id} style={{position:'absolute',left:v.x+'%',top:v.y+'%',width:42,height:42,display:'grid',placeItems:'center',transform:'translate(-50%,-50%)',borderRadius:'50%',background:v.kind==='bomb'?'radial-gradient(circle at 35% 30%,#8994a9,#20283a 65%)':'radial-gradient(circle at 35% 30%,#fff0b5,#f07870 65%)',border:'2px solid #ffffff55',fontSize:22,boxShadow:'0 5px 14px #0005'}}>{v.kind==='bomb'?'✹':'✦'}</div>)}
+ <div style={{position:'absolute',top:10,left:12,color:'#dbe5ff',fontWeight:800,fontSize:12,zIndex:2}}>LIVES {lives}</div>
+ {items.map(v=><div key={v.id} style={{position:'absolute',left:v.x+'%',top:v.y,width:42,height:42,display:'grid',placeItems:'center',transform:'translate(-50%,-50%)',borderRadius:'50%',background:v.kind==='bomb'?'radial-gradient(circle at 35% 30%,#8994a9,#20283a 65%)':'radial-gradient(circle at 35% 30%,#fff0b5,#f07870 65%)',border:'2px solid #ffffff55',fontSize:22,boxShadow:'0 5px 14px #0005',pointerEvents:'none'}}>{v.kind==='bomb'?'✹':'✦'}</div>)}
  </div>{over&&<p className="win">{lives<=0?'Out of lives.':'Bomb hit.'} Final score: {score}</p>}</Frame>
 }
 function Tower(){
@@ -119,7 +121,20 @@ function Bubble(){
  {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">Bubbles reached the bottom. Game over.</p>}
  </Frame>
 }
-function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
+function Knife(){
+ const [hits,H]=useState(0),[rotation,R]=useState(0),[knives,K]=useState<number[]>([]),[over,O]=useState(false);
+ useEffect(()=>{if(over)return;const t=window.setInterval(()=>R(v=>(v+1.4+Math.min(hits,20)*.12)%360),30);return()=>window.clearInterval(t)},[over,hits]);
+ function throwKnife(){if(over)return;const impact=(270-rotation+360)%360;if(knives.some(v=>{const d=Math.abs(v-impact);return Math.min(d,360-d)<18})){O(true);return}K(v=>[...v,impact]);H(v=>v+1)}
+ return <Frame score={hits} restart={()=>{H(0);R(0);K([]);O(false)}} tip="The target rotates continuously. Tap Throw when ready; knives stick at the impact point. Avoid existing blades as the target speeds up.">
+ <div style={{display:'grid',placeItems:'center',padding:18}}>
+ <div style={{width:210,height:210,borderRadius:'50%',background:'radial-gradient(circle,#c58b5d 0 68%,#70432f 69% 100%)',border:'9px solid #d49a65',position:'relative',transform:'rotate('+rotation+'deg)',boxShadow:'0 12px 28px #0005'}}>
+ <div style={{position:'absolute',left:'50%',top:'50%',width:8,height:8,borderRadius:'50%',background:'#f7d6a2',transform:'translate(-50%,-50%)'}}/>
+ {knives.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:5,height:82,background:'linear-gradient(90deg,#aeb9c9,#fff,#9aa7bb)',transformOrigin:'top center',transform:'rotate('+(a-rotation)+'deg)',borderRadius:4,boxShadow:'0 2px 4px #0008'}}/>)}
+ </div>
+ <button className="action" onClick={throwKnife} disabled={over} style={{marginTop:20}}>Throw knife</button>
+ {over&&<p className="win">Collision! {hits} successful throws. Restart to play again.</p>}
+ </div></Frame>
+}
 function Sudoku(){
  const puzzle=[5,3,0,0,7,0,0,0,0,6,0,0,1,9,5,0,0,0,0,9,8,0,0,0,0,6,0,8,0,0,0,6,0,0,0,3,4,0,0,8,0,3,0,0,1,7,0,0,0,2,0,0,0,6,0,6,0,0,0,0,2,8,0,0,0,0,4,1,9,0,0,5,0,0,0,0,8,0,0,7,9];
  const [b,B]=useState(puzzle),[sel,S]=useState(0),[message,M]=useState('');
