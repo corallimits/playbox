@@ -178,3 +178,81 @@ test('Knife Hit sticks the first knife and increments the hit score', async ({ p
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
 });
+
+test('2048 restores a validated saved board and score after refresh', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('playbox:2048:save:v1', JSON.stringify({
+      version: 1,
+      board: [128, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      score: 128,
+      over: false,
+      won: false
+    }));
+  });
+  await openGame(page, /2048 Puzzle/i);
+  await expect(page.locator('.scores')).toContainText('SCORE 128');
+  await expect(page.locator('.grid2048')).toContainText('128');
+  await page.reload();
+  await page.getByRole('button', { name: /2048 Puzzle/i }).click();
+  await expect(page.locator('.scores')).toContainText('SCORE 128');
+  await expect(page.locator('.grid2048')).toContainText('128');
+});
+
+test('Ball Sort restores moves and board after refresh', async ({ page }) => {
+  await openGame(page, /Ball Sort/i);
+  const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
+  const info = await tubes.evaluateAll(nodes => nodes.map(node => ({
+    count: Number(node.getAttribute('data-count')),
+    top: node.getAttribute('data-top-color') || ''
+  })));
+  let from = -1, to = -1;
+  for (let i = 0; i < info.length && from < 0; i++) {
+    if (!info[i].count) continue;
+    for (let j = 0; j < info.length; j++) {
+      if (i !== j && info[j].count < 4 && (!info[j].count || info[j].top === info[i].top)) {
+        from = i; to = j; break;
+      }
+    }
+  }
+  expect(from).toBeGreaterThanOrEqual(0);
+  await tubes.nth(from).click();
+  await tubes.nth(to).click();
+  await expect(page.locator('.scores')).toContainText('MOVES 1');
+  await page.reload();
+  await page.getByRole('button', { name: /Ball Sort/i }).click();
+  await expect(page.locator('.scores')).toContainText('MOVES 1');
+  await page.getByRole('button', { name: 'Undo move' }).click();
+  await expect(page.locator('.scores')).toContainText('MOVES 0');
+});
+
+test('Connect Four restores the board and next player after refresh', async ({ page }) => {
+  await openGame(page, /Connect Four/i);
+  await page.getByRole('button', { name: 'Drop in column 4' }).click();
+  await expect(page.locator('.scores')).toContainText("Yellow's turn");
+  await page.reload();
+  await page.getByRole('button', { name: /Connect Four/i }).click();
+  await expect(page.locator('.scores')).toContainText("Yellow's turn");
+  await expect(page.locator('.connect-board')).toContainText('');
+  await expect(page.locator('.connect-column').nth(3)).toContainText('');
+});
+
+test('arcade best score remains visible after refresh', async ({ page }) => {
+  await openGame(page, /Color Switch/i);
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await page.getByRole('button', { name: 'TAP' }).click();
+  await expect(page.locator('.scores')).toContainText('BEST 1');
+  await page.reload();
+  await page.getByRole('button', { name: /Color Switch/i }).click();
+  await expect(page.locator('.scores')).toContainText('BEST 1');
+});
+
+test('invalid saved 2048 data is ignored and starts a valid game', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('playbox:2048:save:v1', JSON.stringify({
+      version: 1, board: [2, 3], score: -4, over: 'no', won: false
+    }));
+  });
+  await openGame(page, /2048 Puzzle/i);
+  await expect(page.locator('.grid2048 .tile')).toHaveCount(16);
+  await expect(page.locator('.scores')).toContainText('SCORE 0');
+});
