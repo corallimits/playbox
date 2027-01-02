@@ -165,3 +165,33 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 - This final run includes the Connect Four mobile hit-target adjustment and the Day 5 responsive test suite. The earlier 152/152 run remains the explicit count for the expanded four-viewport test set; the final commit's CI confirms that the suite still passes after the last adjustment.
 - The final code commit is deployed to Vercel production at https://playbox-l1c5s246v-corallimits-5919.vercel.app (deployment state READY).
 - **Remaining external validation:** physical-device testing on a real iPhone or Android phone cannot be completed by cloud browser emulation. This remains a clearly identified manual QA item, not a claimed pass.
+
+
+## Day 6 — progress, high scores and browser persistence
+
+### Implemented
+- **2048:** saves the board, current score, win state and game-over state. Validates the stored schema and board values before restoring. Migrates the previous unversioned save key to the versioned key without discarding valid existing progress.
+- **Ball Sort:** saves the current tube layout, move count and bounded undo history; restores them after refresh.
+- **Connect Four:** saves the board and active player; recomputes win/draw state from the restored board.
+- **Memory Match:** saves the shuffled card layout, completed pairs and move count; transient face-up cards and mismatch timers are intentionally not restored.
+- **Tic-Tac-Toe:** saves the board and active player; recalculates the winner from the restored board.
+- **Minesweeper:** saves the board, revealed/flagged cells, flag count, first-move protection state and win/loss state.
+- **Idle Clicker:** saves coins, tap power and upgrade cost, with schema validation and recovery after refresh.
+- **High scores:** persistent best-score tracking is available in the shared arcade frame, 2048, Snake and Whack-a-Mole. Helix Jump's previous best-score key is retained as a migration fallback.
+- **Storage resilience:** reads and writes are guarded; malformed, disabled or full browser storage does not prevent supported games from running. Storage keys are versioned where game progress is stored.
+- **CI reliability:** superseded Playbox QA runs are cancelled so a burst of commits does not leave several redundant browser suites running.
+
+### Day 6 regression coverage
+- Added refresh/reopen coverage for all 30 games.
+- Added save/restore tests for 2048, Ball Sort, Connect Four, Memory Match, Tic-Tac-Toe, Minesweeper and Idle Clicker.
+- Added invalid 2048 save recovery, legacy 2048 save migration, Idle Clicker blocked-storage resilience, and high-score persistence checks.
+- Corrected gameplay-test selectors to target the primary score instead of matching both score and best-score values.
+
+### Day 6 verification
+- GitHub Actions run **53266975722** completed successfully on code/test commit `edffcb9bafbb87f34a0e0a99b5d5352ac7bd9514`.
+- `npm run build` passed.
+- `npm run test:e2e` passed **176/176** checks across desktop Chromium and mobile Chromium.
+- All 30 game routes passed the refresh/reopen regression test. Targeted persistence and storage-failure tests also passed.
+- CI uploaded the Playwright report artifact. Run: https://github.com/corallimits/playbox/actions/runs/53266975722.
+- Browser storage remains local to the current browser profile/device. It is not cloud-synchronised or encrypted and must not contain sensitive information.
+- Automated browser emulation does not replace physical iOS/Android device testing or exhaustive manual game-balance review. Those remain broader release QA items, not blockers for the Day 6 persistence implementation.
