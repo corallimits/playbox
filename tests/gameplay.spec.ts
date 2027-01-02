@@ -319,7 +319,7 @@ test('Idle Clicker remains playable when browser storage throws', async ({ page 
   });
   await openGame(page, /Idle Clicker/i);
   await page.getByRole('button', { name: '+1', exact: true }).click();
-  await expect(page.getByText('1 coins')).toBeVisible();
+  await expect(page.locator('.scores span:first-child b')).toHaveText('1');
 });
 
 test('2048 migrates a valid save from the previous storage key', async ({ page }) => {
