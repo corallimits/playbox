@@ -259,14 +259,14 @@ test('invalid saved 2048 data is ignored and starts a valid game', async ({ page
 test('Memory Match preserves completed pairs and move count after refresh', async ({ page }) => {
   await openGame(page, /Memory Match/i);
   const cards = page.locator('.memory button');
-  const values = await cards.allTextContents();
-  let first = -1, second = -1;
-  for (let i = 0; i < values.length && first < 0; i++) {
-    for (let j = i + 1; j < values.length; j++) {
-      if (values[i] === values[j]) { first = i; second = j; break; }
-    }
-  }
+  await page.waitForFunction(() => !!localStorage.getItem('playbox:memory-match:v1'));
+  const [first, second] = await page.evaluate(() => {
+    const saved = JSON.parse(localStorage.getItem('playbox:memory-match:v1') || 'null');
+    const index = saved.cards.findIndex((value: string, i: number, all: string[]) => all.indexOf(value) !== i);
+    return [index, saved.cards.findIndex((value: string, i: number) => i > index && value === saved.cards[index])];
+  });
   expect(first).toBeGreaterThanOrEqual(0);
+  expect(second).toBeGreaterThan(first);
   await cards.nth(first).click();
   await cards.nth(second).click();
   await expect(page.locator('.scores')).toContainText('PAIRS 1/8');
