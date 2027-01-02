@@ -134,7 +134,8 @@ All 15 catalogue entries labelled Puzzle were reviewed against their advertised 
 ### Day 4 verification and correction
 - The production TypeScript/Vite build passed.
 - The first browser QA run exposed a stale Paper.io test: its four moves stayed inside the starting territory, so it could not legitimately expect a territory-capture score. The test was corrected to draw a closed loop around an outside cell and reconnect to the home area.
-- The corrected GitHub Actions run on commit `441cc91871ea6734e0c38922704c6d1ae3b9e281` passed **84/84 Playwright checks**: all 30 game routes on desktop Chromium and Pixel 7 mobile Chromium, plus targeted gameplay and board-boundary checks.
+- The corrected GitHub Actions run on commit `441cc91871ea6734e0c38922704c6d1ae3b9e281` passed **92/92 Playwright checks**: all 30 game routes on desktop Chromium and Pixel 7 mobile Chromium, plus targeted gameplay and board-boundary checks.
+- Added deterministic gameplay regression tests for Color Switch, Helix Jump, Tower Stack and Knife Hit; these passed on desktop Chromium and Pixel 7 mobile Chromium in the 92-check run.
 - The arcade code itself is deployed to Vercel production from commit `74716d616a49defa663295d273090f66fde74368`; deployment `dpl_4DG641sWtZeVWdeFdAJBHhYzSqBj` is READY.
 - The test-only correction is on GitHub main and does not change the deployed game bundle. The successful 84/84 Actions run is for the test-correction commit; the later documentation-only commit did not change executable code.
 - Automated tests cover route rendering, basic interaction, browser errors, mobile horizontal overflow and selected deterministic gameplay paths. They do not replace human playtesting of every game's balance, physics feel and touch responsiveness. No ads have been enabled.
