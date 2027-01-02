@@ -61,18 +61,17 @@ function Bubble(){
  const make=()=>Array.from({length:42},(_,i)=>Math.floor(i/7)<3?rand(4):-1);
  const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false);
  function fire(col:number){if(over)return;const n=[...b];let row=5;while(row>=0&&n[row*7+col]<0)row--;row++;if(row>5)return;const start=row*7+col;n[start]=shot;
-  const color=shot,stack=[start],same:number[]=[],seen=new Set<number>();
-  while(stack.length){const k=stack.pop()!;if(k<0||k>=42||seen.has(k)||n[k]!==color)continue;seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7)}
-  if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10);let changed=true;while(changed){changed=false;for(let c=0;c<7;c++){const values:number[]=[];for(let r=5;r>=0;r--)if(n[r*7+c]>=0)values.push(n[r*7+c]);for(let r=5;r>=0;r--){const value=values[5-r]??-1;if(n[r*7+c]!==value){n[r*7+c]=value;changed=true}}}}}
-  else if(n.every(v=>v>=0)){O(true)}
+  const stack=[start],same:number[]=[],seen=new Set<number>();
+  while(stack.length){const k=stack.pop()!;if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7)}
+  if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10)}
+  else if(n.every(v=>v>=0))O(true);
   B(n);S(rand(4));
  }
  const remaining=b.filter(v=>v>=0).length;
- return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false)}} tip="Choose a column to shoot the next bubble upward. Match three connected bubbles of the same colour to clear them.">
+ return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:5,width:'min(100%,390px)',margin:'14px auto',padding:8,borderRadius:12,background:'#17243e'}}>
  {b.map((v,i)=><button key={i} disabled={v<0||over} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
- </div>
- <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
+ </div><div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
  {remaining===0&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
  </Frame>
 }
@@ -174,4 +173,61 @@ function Runner(){
  </div>)}</div><div style={{display:'flex',justifyContent:'center',gap:8,marginTop:10}}>{[0,1,2].map(i=><button key={i} style={btn} onClick={()=>L(i)} disabled={dead}>Lane {i+1}</button>)}</div>{dead&&<p className="win">You crashed. Score {score}. Restart to race again.</p>}</Frame>
 }
 function Brick(){
- const initial=()=>({x:50,y:145,vx:1.8,vy:-2.2,paddle:50,bricks:Array(18).fill(true),score:0,over:false,won:false});
+ const initial=()=>({x:50,y:145,vx:1.8,vy:-2.2,paddle:50,bricks:Array(18).fill(true),score:0,over:false,won:false}); const [w,W]=useState(initial);
+ useEffect(()=>{if(w.over||w.won)return;const t=window.setInterval(()=>W(v=>{
+  if(v.over||v.won)return v;
+  let x=v.x+v.vx,y=v.y+v.vy,vx=v.vx,vy=v.vy,bricks=[...v.bricks],score=v.score;
+  if(x<2||x>98)vx=-vx;
+  if(y<3)vy=Math.abs(vy);
+  if(y>178&&y<194&&vy>0&&Math.abs(x-v.paddle)<13){vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
+  if(y>210)return {...v,x,y,over:true};
+  const col=Math.floor(x/100*6),row=Math.floor(y/18),bi=row*6+col;
+  if(row>=0&&row<3&&col>=0&&col<6&&bricks[bi]){bricks[bi]=false;score+=10;vy=-vy}
+  const won=bricks.every(z=>!z);
+  return {...v,x,y,vx,vy,bricks,score,over:false,won};
+ }),25);return()=>window.clearInterval(t)},[w.over,w.won]);
+ function reset(){W(initial())}
+ function move(d:number){W(v=>({...v,paddle:Math.max(8,Math.min(92,v.paddle+d))}))}
+ return <Frame score={w.score} restart={reset} tip="Move the paddle to keep the ball in play. The ball moves automatically; clear all 18 bricks to win.">
+ <div style={{height:230,position:'relative',background:'#17243e',borderRadius:12,overflow:'hidden',touchAction:'none'}}>
+ <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:4,padding:10}}>{w.bricks.map((on,i)=><div key={i} style={{height:17,borderRadius:3,background:on?palette[i%palette.length]:'transparent',boxShadow:on?'inset 0 2px #ffffff55,0 2px 5px #0003':'none'}}/>)}</div>
+ <div style={{position:'absolute',left:w.x+'%',top:w.y,width:12,height:12,transform:'translate(-50%,-50%)',borderRadius:'50%',background:'#fff',boxShadow:'0 0 10px #ffffff99'}}/>
+ <div style={{position:'absolute',bottom:10,left:w.paddle+'%',width:62,height:10,transform:'translateX(-50%)',borderRadius:8,background:'#a997ff',boxShadow:'0 0 12px #a997ff77'}}/>
+ <div style={{position:'absolute',top:4,right:9,color:'#dce5ff',fontSize:10}}>BRICKS {w.bricks.filter(Boolean).length}</div>
+ </div>
+ <div style={{display:'flex',justifyContent:'center',gap:10,marginTop:12}}><button style={btn} onClick={()=>move(-9)} aria-label="Move paddle left"><ArrowLeft/></button><button style={btn} onClick={()=>move(9)} aria-label="Move paddle right"><ArrowRight/></button></div>
+ {w.over&&<p className="win">Ball lost. Score {w.score}. Restart to try again.</p>}{w.won&&<p className="win">All bricks cleared. You win!</p>}
+ </Frame>
+}
+function Paper(){
+ const initial=()=>{const land=Array(100).fill(false);for(let y=3;y<=5;y++)for(let x=3;x<=5;x++)land[y*10+x]=true;return {pos:44,trail:[] as number[],land,score:0,over:false}};
+ const [g,G]=useState(initial);
+ function step(d:number){
+  G(v=>{if(v.over)return v;const x=v.pos%10,y=Math.floor(v.pos/10),nx=x+(d===-1?-1:d===1?1:0),ny=y+(d===-10?-1:d===10?1:0);if(nx<0||nx>9||ny<0||ny>9)return v;const n=ny*10+nx;
+   if(v.trail.includes(n))return {...v,over:true};
+   const inside=v.land[n],trail=inside?[]:[...v.trail,n],land=[...v.land];
+   if(inside&&v.trail.length){v.trail.forEach(k=>land[k]=true);const seen=new Set<number>(),stack:number[]=[];for(let i=0;i<100;i++)if((i%10===0||i%10===9||Math.floor(i/10)===0||Math.floor(i/10)===9)&&!land[i]){seen.add(i);stack.push(i)}while(stack.length){const k=stack.pop()!,x=k%10,y=Math.floor(k/10);for(const m of [x>0?k-1:-1,x<9?k+1:-1,y>0?k-10:-1,y<9?k+10:-1])if(m>=0&&!land[m]&&!seen.has(m)){seen.add(m);stack.push(m)}}for(let i=0;i<100;i++)if(!seen.has(i))land[i]=true;}
+   land[n]=true;return {...v,pos:n,trail,land,score:v.score+(inside&&v.trail.length?v.trail.length*10:1)};
+  });
+ }
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{const d=e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d){e.preventDefault();step(d)}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)});
+ return <Frame score={g.score} restart={()=>G(initial())} tip="Move outside your safe zone to draw a trail, then reconnect to your territory to claim the enclosed area. Do not cross your own trail.">
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(10,1fr)',maxWidth:350,touchAction:'none'}}>{g.land.map((v,i)=><button key={i} aria-label={'Cell '+(i+1)} onClick={()=>{const d=i===g.pos-10?-10:i===g.pos+10?10:i===g.pos-1&&Math.floor(i/10)===Math.floor(g.pos/10)?-1:i===g.pos+1&&Math.floor(i/10)===Math.floor(g.pos/10)?1:0;if(d)step(d)}} style={{aspectRatio:'1',padding:0,border:'1px solid #ffffff0b',background:i===g.pos?'#fff':g.trail.includes(i)?'#f2a85d':v?'#70c9aa':'#293653'}}/>)}</div>
+ <div style={{display:'flex',justifyContent:'center',gap:8,flexWrap:'wrap'}}>{[[-10,'Up'],[-1,'Left'],[1,'Right'],[10,'Down']].map(([d,l])=><button key={String(d)} style={btn} disabled={g.over} onClick={()=>step(Number(d))}>{String(l)}</button>)}</div>{g.over&&<p className="win">Trail collision. Restart to try again.</p>}
+ </Frame>
+}
+function DrawSave(){
+ const [points,P]=useState<[number,number][]>([]),[active,A]=useState(false),[ticks,T]=useState(0),[ball,B]=useState({x:50,y:45,vy:0}),[status,S]=useState<'ready'|'playing'|'won'|'lost'>('ready');
+ useEffect(()=>{if(status!=='playing')return;const timer=window.setInterval(()=>{B(v=>{const vy=v.vy+0.22,y=v.y+vy;let nextY=y,nextVy=vy;for(let i=1;i<points.length;i++){const [x1,y1]=points[i-1],[x2,y2]=points[i],minX=Math.min(x1,x2)-4,maxX=Math.max(x1,x2)+4;if(y>=Math.min(y1,y2)-3&&y<=Math.max(y1,y2)+5&&v.x>=minX&&v.x<=maxX){nextY=Math.min(y1,y2)-5;nextVy=-Math.max(2,Math.abs(vy)*.72)}}if(nextY>86){S('lost')}return {x:v.x,y:nextY,vy:nextVy}});T(v=>{if(v>=45){S('won');return v}return v+1})},100);return()=>window.clearInterval(timer)},[status,points]);
+ function point(e:React.PointerEvent<HTMLDivElement>){const r=e.currentTarget.getBoundingClientRect();P(v=>[...v,[Math.max(0,Math.min(100,(e.clientX-r.left)/r.width*100)),Math.max(0,Math.min(100,(e.clientY-r.top)/r.height*100))]])}
+ function start(e:React.PointerEvent<HTMLDivElement>){e.currentTarget.setPointerCapture(e.pointerId);P([]);T(0);B({x:50,y:45,vy:0});S('playing');point(e);A(true)}
+ return <Frame score={status==='won'?1:0} restart={()=>{P([]);A(false);T(0);B({x:50,y:45,vy:0});S('ready')}} tip="Draw a barrier beneath the character, then protect it from the falling spikes for 4.5 seconds.">
+ <div onPointerDown={start} onPointerMove={e=>{if(active&&e.buttons===1)point(e)}} onPointerUp={()=>A(false)} style={{height:270,position:'relative',borderRadius:12,background:'linear-gradient(#d8e9f4,#93b9d2)',overflow:'hidden',touchAction:'none'}}>
+ <div style={{position:'absolute',left:ball.x+'%',top:ball.y+'%',fontSize:32,transform:'translate(-50%,-50%)',color:'#24364a'}}>●</div>
+ <div style={{position:'absolute',bottom:6,left:0,right:0,textAlign:'center',color:'#9e3d4d',fontSize:22}}>▲ ▲ ▲ ▲ ▲</div>
+ <svg viewBox="0 0 100 100" preserveAspectRatio="none" style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}><polyline points={points.map(p=>p[0]+','+p[1]).join(' ')} fill="none" stroke="#34465e" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
+ </div>{status==='ready'&&<p className="tip">Draw anywhere in the arena to start the test.</p>}{status==='won'&&<p className="win">Protected successfully!</p>}{status==='lost'&&<p className="win">The character hit the hazard. Try a stronger barrier.</p>}
+ </Frame>
+}
+function Clicker(){const [coins,C]=useState(0),[power,P]=useState(1),[cost,K]=useState(10);return <Frame score={coins} restart={()=>{C(0);P(1);K(10)}} tip="Tap the core to earn coins. Buy upgrades to increase the value of every tap."><div style={{display:'grid',placeItems:'center',padding:25,gap:18}}><button onClick={()=>C(v=>v+power)} style={{width:150,height:150,borderRadius:'50%',border:'8px solid #d6c5ff',background:'radial-gradient(circle,#bba8ff,#6453b6)',fontSize:34,color:'#fff',boxShadow:'0 0 35px #a997ff66'}}>+{power}</button><b style={{fontSize:22,color:'#f2d68b'}}>{coins} coins</b><button style={btn} disabled={coins<cost} onClick={()=>{C(v=>v-cost);P(v=>v+1);K(v=>Math.ceil(v*1.7))}}>Upgrade tap — {cost}</button></div></Frame>}
+export default function ExtraGame({id}:Props){switch(id){case 'color-switch':return <ColorSwitch/>;case 'helix-jump':return <Helix/>;case 'fruit-slice':return <FruitSlice/>;case 'tower-stack':return <Tower/>;case 'parking-jam':return <Parking/>;case 'one-line':return <OneLine/>;case 'flying-bird':return <FlyingBird/>;case 'bubble-shooter':return <Bubble/>;case 'knife-hit':return <Knife/>;case 'sudoku':return <Sudoku/>;case 'block-blast':return <BlockBlast/>;case 'word-search':return <WordSearch/>;case 'mahjong':return <Mahjong/>;case 'doodle-jump':return <Doodle/>;case 'match-3':return <Match3/>;case 'water-sort':return <WaterSort/>;case 'merge-numbers':return <Merge/>;case 'endless-runner':return <Runner/>;case 'brick-breaker':return <Brick/>;case 'paper-io':return <Paper/>;case 'draw-to-save':return <DrawSave/>;case 'idle-clicker':return <Clicker/>;default:return null}}
