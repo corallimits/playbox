@@ -59,37 +59,49 @@ function FlyingBird(){
 }
 function Bubble(){
  const make=()=>Array.from({length:42},(_,i)=>Math.floor(i/7)<3?rand(4):-1);
- const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false);
+ const [b,B]=useState(make),[score,Q]=useState(0),[shot,S]=useState(rand(4)),[over,O]=useState(false),[won,W]=useState(false),[shots,H]=useState(0);
  function fire(col:number){
   if(over||won)return;
-  const n=[...b];let lastOccupied=-1;
-  for(let r=0;r<6;r++)if(n[r*7+col]>=0)lastOccupied=r;
-  const row=lastOccupied+1;
-  if(row>=6){
-   const hasSpace=Array.from({length:7},(_,c)=>Array.from({length:6},(_,r)=>n[r*7+c]).some(v=>v<0)).some(Boolean);
-   if(!hasSpace)O(true);
-   return;
-  }
-  const start=row*7+col;n[start]=shot;
-  const stack=[start],same:number[]=[],seen=new Set<number>();
+  const next=[...b];let last=-1;
+  for(let row=0;row<6;row++)if(next[row*7+col]>=0)last=row;
+  const row=last+1;
+  if(row>=6){if(next.every(v=>v>=0))O(true);return}
+  const start=row*7+col,color=shot;next[start]=color;
+  const stack=[start],group:number[]=[],seen=new Set<number>();
   while(stack.length){
    const k=stack.pop()!;
-   if(k<0||k>=42||seen.has(k)||n[k]!==shot)continue;
-   seen.add(k);same.push(k);const x=k%7,y=Math.floor(k/7);
+   if(k<0||k>=42||seen.has(k)||next[k]!==color)continue;
+   seen.add(k);group.push(k);const x=k%7,y=Math.floor(k/7);
    if(x>0)stack.push(k-1);if(x<6)stack.push(k+1);if(y>0)stack.push(k-7);if(y<5)stack.push(k+7);
   }
-  if(same.length>=3){same.forEach(k=>n[k]=-1);Q(v=>v+same.length*10)}
-  const left=n.filter(v=>v>=0).length;
-  B(n);S(rand(4));
-  if(left===0)W(true);
-  else if(n.every(v=>v>=0))O(true);
+  let gained=0;
+  if(group.length>=3){
+   group.forEach(k=>next[k]=-1);gained=group.length*10;
+   // Bubbles not connected to the ceiling fall away after a match.
+   const attached=new Set<number>(),queue:number[]=[];
+   for(let x=0;x<7;x++)if(next[x]>=0){attached.add(x);queue.push(x)}
+   while(queue.length){
+    const k=queue.pop()!,x=k%7,y=Math.floor(k/7);
+    for(const n of [x>0?k-1:-1,x<6?k+1:-1,y>0?k-7:-1,y<5?k+7:-1]){
+     if(n>=0&&next[n]>=0&&!attached.has(n)){attached.add(n);queue.push(n)}
+    }
+   }
+   let dropped=0;
+   for(let k=0;k<42;k++)if(next[k]>=0&&!attached.has(k)){next[k]=-1;dropped++}
+   gained+=dropped*15;
+  }
+  const remaining=next.filter(v=>v>=0).length,newShots=shots+1;
+  B(next);Q(v=>v+gained);S(rand(4));H(newShots);
+  if(remaining===0)W(true);
+  else if(next.some((v,k)=>v>=0&&Math.floor(k/7)===5)||next.every(v=>v>=0))O(true);
  }
  const remaining=b.filter(v=>v>=0).length;
- return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false)}} tip="Choose a column to shoot the next bubble. Match three connected bubbles of the same colour to clear them.">
+ return <Frame score={score} restart={()=>{B(make());Q(0);S(rand(4));O(false);W(false);H(0)}} tip="Choose a column to launch the next bubble upward. Match 3 or more connected bubbles of the same colour; unsupported bubbles then fall. Keep bubbles above the bottom row.">
  <div style={{display:'grid',gridTemplateColumns:'repeat(7,1fr)',gap:5,width:'min(100%,390px)',margin:'14px auto',padding:8,borderRadius:12,background:'#17243e'}}>
  {b.map((v,i)=><button key={i} disabled={over||won} onClick={()=>fire(i%7)} aria-label={'Shoot into column '+(i%7+1)} style={{aspectRatio:'1',borderRadius:'50%',border:'2px solid #ffffff44',background:v<0?'transparent':palette[v],opacity:v<0?0:1}}/>)}
- </div><div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span></div>
- {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">No room left. Game over.</p>}
+ </div>
+ <div style={{display:'flex',justifyContent:'center',alignItems:'center',gap:12,flexWrap:'wrap'}}><span style={{color:'#aab4cf',fontSize:12}}>NEXT</span><span style={{width:28,height:28,borderRadius:'50%',background:palette[shot],border:'2px solid #fff'}}/><span style={{color:'#aab4cf',fontSize:12}}>LEFT {remaining}</span><span style={{color:'#aab4cf',fontSize:12}}>SHOTS {shots}</span></div>
+ {won&&<p className="win">Board cleared. You win!</p>}{over&&<p className="win">Bubbles reached the bottom. Game over.</p>}
  </Frame>
 }
 function Knife(){const [hits,H]=useState(0),[angle,A]=useState<number[]>([]),[over,O]=useState(false);function throwKnife(){if(over)return;const a=rand(360);if(angle.some(v=>{const diff=Math.abs(v-a);return Math.min(diff,360-diff)<24})){O(true);return}A(v=>[...v,a]);H(v=>v+1)}return <Frame score={hits} restart={()=>{H(0);A([]);O(false)}} tip="Throw knives into the rotating target. Avoid hitting a knife already stuck in the wood."><div style={{display:'grid',placeItems:'center',padding:18}}><div style={{width:190,height:190,borderRadius:'50%',background:'radial-gradient(circle,#b97b4e 0 68%,#72432d 69% 100%)',border:'9px solid #d49a65',position:'relative'}}>{angle.map((a,i)=><span key={i} style={{position:'absolute',left:'50%',top:'50%',width:4,height:88,background:'#dbe5ef',transformOrigin:'top',transform:'rotate('+a+'deg)',borderRadius:4}}/> )}</div><button className="action" onClick={throwKnife} style={{marginTop:20}}>Throw knife</button>{over&&<p className="win">Collision! {hits} successful throws.</p>}</div></Frame>}
