@@ -76,4 +76,21 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 
 ## Day 1 completion gate
 
-Day 1 audit/fix scope is **complete**: all 30 games were statically reviewed, the highest-priority prototype mechanics were improved, the TypeScript/Vite build passed, and the automated desktop/mobile-width browser smoke suite passed 60/60 cases. This smoke suite confirms routes render and restart controls respond; it does **not** certify full gameplay balance, every collision edge case, or deep touch interaction. Those remain tracked follow-up QA rather than hidden release claims. Keep this PR draft until a human product pass approves game feel; the Day 1 technical audit, fixes, build and automated smoke-test gate are complete. Do not enable advertising solely on the strength of smoke tests.
+Day 1 audit/fix scope is **complete**: all 30 games were statically reviewed, the highest-priority prototype mechanics were improved, the TypeScript/Vite build passed, and the automated desktop/mobile-width browser smoke suite passed 60/60 cases. This smoke suite confirms routes render and restart controls respond; it does **not** certify full gameplay balance, every collision edge case, or deep touch interaction. Those remain tracked follow-up QA rather than hidden release claims. The Day 1 technical audit, fixes, build and automated smoke-test gate are complete. Human product/feel review and deeper playtesting remain release gates. Do not enable advertising solely on the strength of smoke tests.
+
+
+## Day 2 — core gameplay regression work
+
+### Additional fixes
+- **Bubble Shooter:** shots now occupy the first empty cell below the lowest occupied cell in the selected column. A full column does not end the round while another column has room; the round ends only when the board is full. Restart resets the board, score and end state.
+- **Brick Breaker:** corrected horizontal wall clamping, brick-row collision geometry and paddle contact height. Paddle input works through keyboard, buttons and pointer/touch drag. Brick hits score; clearing all bricks wins; losing the ball ends the round.
+- **Paper.io:** verified a multi-step trail can leave the starting territory and reconnect to capture enclosed cells; crossing an existing trail ends the round. Restart clears the trail, territory and score.
+- **Block Blast:** retains board-edge placement rejection, row/column clearing, combined clear scoring and no-legal-placement loss detection.
+- **Merge Numbers:** starts with a legal adjacent equal-tile pair; only adjacent equal values merge, empty cells receive new tiles, and a full board with no legal merge ends the round.
+- **Water Sort:** only legal top-layer pours increment the move count; selecting the same tube cancels the selection; solved state blocks further moves and restart resets the round.
+
+### Day 2 verification
+- GitHub Actions runs the production build and Playwright on desktop Chromium and Pixel 7 mobile Chromium.
+- The initial Day 2 regression run passed **72/72** checks (30 game smoke tests per device profile, plus six targeted gameplay tests across both profiles).
+- The follow-up Day 2 regression suite adds explicit checks for Bubble Shooter's first open-row placement, Paper.io territory closure, Brick Breaker scoring after a real collision, and Merge Numbers' initial legal merge.
+- Browser smoke checks verify game routes, visible controls, restart availability, uncaught browser errors and mobile horizontal overflow. Targeted checks cover selected deterministic gameplay paths; they are not a substitute for human playtesting, balance review or exhaustive state-space testing.
