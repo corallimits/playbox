@@ -9,7 +9,7 @@ const btn:React.CSSProperties={border:'1px solid #ffffff25',borderRadius:10,padd
 const gridStyle:React.CSSProperties={display:'grid',gap:5,margin:'16px auto',width:'min(100%,420px)'};
 const STORAGE_PREFIX='playbox:v1:';
 function readBest(id:string):number {
- try { const value=Number(window.localStorage.getItem(STORAGE_PREFIX+'best:'+id)); return Number.isFinite(value)&&value>0?value:0; }
+ try { const current=window.localStorage.getItem(STORAGE_PREFIX+'best:'+id); const legacy=current??window.localStorage.getItem('playbox-best-'+id); const value=Number(legacy); return Number.isFinite(value)&&value>0?value:0; }
  catch { return 0; }
 }
 function writeBest(id:string,value:number):void {
