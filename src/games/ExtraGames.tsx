@@ -230,10 +230,10 @@ function Match3(){
   const newScore=score+gained,newMoves=moves+1;
   if(!hasMove(next)){B(make());N('No legal swaps remained, so the board was refreshed.')}else{B(next);N('')}
   Q(newScore);M(newMoves);S(null);
-  if(newScore>=1000)Z('won');else if(newMoves>=25)Z('lost');
+  if(newScore>=300)Z('won');else if(newMoves>=25)Z('lost');
  }
- return <Frame score={score} restart={()=>{B(make());S(null);Q(0);M(0);N('');Z('playing')}} tip="Swap adjacent gems to make a line of 3 or more. Matches clear, gems fall and cascades score bonus points. Reach 1,000 points within 25 valid swaps.">
- <div style={{display:'flex',justifyContent:'space-between',maxWidth:360,margin:'0 auto',color:'#b9c5df',fontSize:12}}><b>SWAPS {moves}/25</b><b>TARGET 1,000</b></div>
+ return <Frame score={score} restart={()=>{B(make());S(null);Q(0);M(0);N('');Z('playing')}} tip="Swap adjacent gems to make a line of 3 or more. Matches clear, gems fall and cascades score bonus points. Reach 300 points within 25 valid swaps.">
+ <div style={{display:'flex',justifyContent:'space-between',maxWidth:360,margin:'0 auto',color:'#b9c5df',fontSize:12}}><b>SWAPS {moves}/25</b><b>TARGET 300</b></div>
  <div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} disabled={status!=='playing'} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div>
  {notice&&<p className="tip">{notice}</p>}
  {status==='won'&&<p className="win">Target reached! You scored {score} points in {moves} swaps.</p>}
