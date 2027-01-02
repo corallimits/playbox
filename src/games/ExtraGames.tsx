@@ -65,7 +65,11 @@ function Bubble(){
   const n=[...b];let lastOccupied=-1;
   for(let r=0;r<6;r++)if(n[r*7+col]>=0)lastOccupied=r;
   const row=lastOccupied+1;
-  if(row>=6){O(true);return}
+  if(row>=6){
+   const hasSpace=Array.from({length:7},(_,c)=>Array.from({length:6},(_,r)=>n[r*7+c]).some(v=>v<0)).some(Boolean);
+   if(!hasSpace)O(true);
+   return;
+  }
   const start=row*7+col;n[start]=shot;
   const stack=[start],same:number[]=[],seen=new Set<number>();
   while(stack.length){
