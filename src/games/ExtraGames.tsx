@@ -238,7 +238,7 @@ function Paper(){
    if(v.trail.includes(n))return {...v,over:true};
    const inside=v.land[n],trail=inside?[]:[...v.trail,n],land=[...v.land];
    if(inside&&v.trail.length){v.trail.forEach(k=>land[k]=true);const seen=new Set<number>(),stack:number[]=[];for(let i=0;i<100;i++)if((i%10===0||i%10===9||Math.floor(i/10)===0||Math.floor(i/10)===9)&&!land[i]){seen.add(i);stack.push(i)}while(stack.length){const k=stack.pop()!,x=k%10,y=Math.floor(k/10);for(const m of [x>0?k-1:-1,x<9?k+1:-1,y>0?k-10:-1,y<9?k+10:-1])if(m>=0&&!land[m]&&!seen.has(m)){seen.add(m);stack.push(m)}}for(let i=0;i<100;i++)if(!seen.has(i))land[i]=true;}
-   land[n]=true;return {...v,pos:n,trail,land,score:v.score+(inside&&v.trail.length?v.trail.length*10:1)};
+   return {...v,pos:n,trail,land,score:v.score+(inside&&v.trail.length?v.trail.length*10:1)};
   });
  }
  useEffect(()=>{const key=(e:KeyboardEvent)=>{const d=e.key==='ArrowUp'?-10:e.key==='ArrowDown'?10:e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0;if(d){e.preventDefault();step(d)}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)});
