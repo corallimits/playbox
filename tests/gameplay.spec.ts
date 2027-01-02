@@ -27,7 +27,7 @@ test('Paper.io keeps a multi-step trail active and restart resets score', async 
 
 test('Block Blast places a block and awards its placement score', async ({ page }) => {
   await openGame(page, /Block Blast/i);
-  await page.getByRole('button', { name: 'Board cell 1' }).click();
+  await page.getByRole('button', { name: 'Board cell 1', exact: true }).click();
   await expect(page.locator('.scores b')).toHaveText('40');
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
