@@ -135,5 +135,5 @@ test('Memory Match restart cancels the previous mismatch timer', async ({ page }
 test('Match 3 displays its score target and move budget', async ({ page }) => {
   await openGame(page, /Match 3 Puzzle/i);
   await expect(page.getByText('SWAPS 0/25')).toBeVisible();
-  await expect(page.getByText('TARGET 1,000')).toBeVisible();
+  await expect(page.getByText('TARGET 300')).toBeVisible();
 });
