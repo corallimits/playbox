@@ -125,3 +125,13 @@ button,a{-webkit-tap-highlight-color:transparent}
   .gamebox{max-width:620px}
 }
 @media(prefers-reduced-motion:reduce){.gamebox button{transition:none!important}}
+
+/* Keep Connect Four column hit areas usable on narrow phones. */
+@media(max-width:380px){
+  .connect-board{width:calc(100% + 20px)!important;margin-left:-10px!important;padding:0!important;gap:2px!important}
+  .connect-column{min-width:40px;min-height:0!important}
+}
+@media(min-width:381px) and (max-width:480px){
+  .connect-board{gap:4px!important;padding:6px!important}
+  .connect-column{min-width:40px;min-height:0!important}
+}
