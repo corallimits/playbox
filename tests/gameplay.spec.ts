@@ -140,3 +140,41 @@ test('Match 3 displays its score target and move budget', async ({ page }) => {
   await expect(page.getByText('SWAPS 0/25')).toBeVisible();
   await expect(page.getByText('TARGET 300')).toBeVisible();
 });
+
+test('Color Switch matches the target after rotating and scores the streak', async ({ page }) => {
+  await openGame(page, /Color Switch/i);
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await page.getByRole('button', { name: 'TAP' }).click();
+  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.getByText(/STREAK 1/)).toBeVisible();
+  await page.getByRole('button', { name: /Restart/ }).click();
+  await expect(page.locator('.scores b')).toHaveText('0');
+});
+
+test('Helix Jump accepts an aligned drop and rejects a misaligned one', async ({ page }) => {
+  await openGame(page, /Helix Jump/i);
+  await page.getByRole('button', { name: 'Rotate right' }).click();
+  await page.getByRole('button', { name: 'Drop', exact: true }).click();
+  await expect(page.locator('.scores b')).toHaveText('1');
+  await page.getByRole('button', { name: 'Drop', exact: true }).click();
+  await expect(page.getByText(/Crash!/i)).toBeVisible();
+  await page.getByRole('button', { name: /Restart/ }).click();
+  await expect(page.locator('.scores b')).toHaveText('0');
+});
+
+test('Tower Stack trims a successful overlap and awards a level', async ({ page }) => {
+  await openGame(page, /Tower Stack/i);
+  await page.getByRole('button', { name: 'Drop block' }).click();
+  await expect(page.locator('.scores b')).toHaveText('1');
+  await expect(page.getByText(/LEVEL 2/)).toBeVisible();
+  await page.getByRole('button', { name: /Restart/ }).click();
+  await expect(page.locator('.scores b')).toHaveText('0');
+});
+
+test('Knife Hit sticks the first knife and increments the hit score', async ({ page }) => {
+  await openGame(page, /Knife Hit/i);
+  await page.getByRole('button', { name: 'Throw knife' }).click();
+  await expect(page.locator('.scores b')).toHaveText('1');
+  await page.getByRole('button', { name: /Restart/ }).click();
+  await expect(page.locator('.scores b')).toHaveText('0');
+});
