@@ -321,3 +321,18 @@ test('Idle Clicker remains playable when browser storage throws', async ({ page 
   await page.locator('.gamebox button').first().click();
   await expect(page.getByText('1 coins')).toBeVisible();
 });
+
+test('2048 migrates a valid save from the previous storage key', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('playbox:2048:save', JSON.stringify({
+      board: [64, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      score: 64,
+      over: false,
+      won: false
+    }));
+  });
+  await openGame(page, /2048 Puzzle/i);
+  await expect(page.locator('.scores')).toContainText('SCORE 64');
+  await expect(page.locator('.grid2048')).toContainText('64');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('playbox:2048:save:v1'))).toContain('"version":1');
+});
