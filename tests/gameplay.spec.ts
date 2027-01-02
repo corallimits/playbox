@@ -35,13 +35,30 @@ test('Block Blast places a block and awards its placement score', async ({ page 
   await expect(page.locator('.scores b')).toHaveText('0');
 });
 
-test('Water Sort moves a top layer into the empty tube', async ({ page }) => {
+test('Water Sort allows a legal pour and undo', async ({ page }) => {
   await openGame(page, /Water Sort Puzzle/i);
-  const tubes = page.locator('.gamebox > div:nth-child(2) button');
+  const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   await expect(tubes).toHaveCount(5);
-  await tubes.nth(0).click();
-  await tubes.nth(4).click();
+  const tubeInfo = await tubes.evaluateAll(nodes => nodes.map(node => {
+    const balls = Array.from(node.querySelectorAll('span')) as HTMLSpanElement[];
+    return { count: balls.length, top: balls[balls.length - 1]?.style.background || '' };
+  }));
+  let source = -1, destination = -1;
+  for (let from = 0; from < tubeInfo.length && source < 0; from++) {
+    if (!tubeInfo[from].count) continue;
+    for (let to = 0; to < tubeInfo.length; to++) {
+      if (to !== from && tubeInfo[to].count < 4 && (!tubeInfo[to].count || tubeInfo[to].top === tubeInfo[from].top)) {
+        source = from; destination = to; break;
+      }
+    }
+  }
+  expect(source).toBeGreaterThanOrEqual(0);
+  expect(destination).toBeGreaterThanOrEqual(0);
+  await tubes.nth(source).click();
+  await tubes.nth(destination).click();
   await expect(page.locator('.scores b')).toHaveText('1');
+  await page.getByRole('button', { name: 'Undo move' }).click();
+  await expect(page.locator('.scores b')).toHaveText('0');
 });
 
 test('Brick Breaker scores a real brick collision and restart resets the round', async ({ page }) => {
