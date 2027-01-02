@@ -63,3 +63,65 @@ footer{border-top:1px solid var(--line);padding:27px max(5%,calc((100vw - 1240px
 @media(max-width:720px){header{height:66px}.hero{min-height:0;padding:58px 7% 36px}.hero h1{font-size:clamp(58px,13vw,78px);letter-spacing:-4px}.heroart{height:285px}.catalog{padding:55px 5% 64px}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.art{height:130px}.cardtext{min-height:68px}.about{padding:48px 7%;gap:24px}.playpage{padding:25px 14px 48px}.gamebox{padding:15px;border-radius:17px}.scores{gap:7px}.scores span{min-width:65px;padding:8px}.scores b{font-size:16px}.scores button{min-height:40px;padding:0 9px;font-size:10px}.mines{gap:3px;padding:7px}.mines button{border-radius:5px}.face{min-height:0}.playtitle>span{width:58px;height:58px;border-radius:17px}}
 @media(max-width:390px){.cards{gap:8px}.art{height:112px}.glyph{width:62px;height:62px;border-radius:19px}.cardtext{padding:11px 9px}.cardtext b{font-size:11px}.cardtext label{font-size:8px;padding:5px}.gamebox{padding:12px}.scores span{min-width:58px;padding:7px}.scores b{font-size:15px}.mines{gap:2px;padding:5px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Day 5 — responsive, touch-first layout safeguards */
+html,body,#root{width:100%;max-width:100%;min-height:100%;overflow-x:clip}
+body{overscroll-behavior-x:none}
+button,a{-webkit-tap-highlight-color:transparent}
+.gamebox,.playpage,.playtitle,.scores,.memory,.ttt,.mines{min-width:0;max-width:100%}
+.gamebox{overflow:hidden}
+.gamebox button{touch-action:manipulation}
+.scores button,.arrows button,.action,.gamebox button[aria-label^="Move "],.gamebox button[aria-label^="Drop in column"]{min-height:44px}
+.arrows button{min-width:44px}
+.playtitle{gap:14px}
+.playtitle>div{min-width:0}
+.playtitle h1,.playtitle p,.cardtext b{overflow-wrap:anywhere}
+.grid2048,.snake,.mines{width:min(100%,100vw - 48px)}
+.memory,.ttt{width:100%}
+.gamebox [style*="grid-template-columns"]{max-width:100%}
+.gamebox [style*="display: flex"][style*="justify-content: center"]{max-width:100%;flex-wrap:wrap}
+.gamebox canvas,.gamebox svg{max-width:100%;height:auto}
+@media(max-width:480px){
+  .playpage{width:100%;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  .playtitle{align-items:flex-start;margin:18px 0 22px}
+  .playtitle h1{font-size:clamp(27px,8vw,36px);line-height:1.08}
+  .playtitle p{line-height:1.5}
+  .playtitle>span{flex:0 0 52px;width:52px;height:52px}
+  .gamebox{padding:clamp(10px,3vw,15px);border-radius:15px}
+  .scores{align-items:stretch}
+  .scores span{min-width:0;flex:1 1 72px}
+  .scores button{flex:1 1 auto;justify-content:center;min-height:44px}
+  .memory{gap:clamp(5px,2vw,9px)}
+  .face{font-size:clamp(19px,6vw,27px)}
+  .mines{gap:clamp(2px,.8vw,4px);padding:clamp(4px,1.5vw,7px)}
+  .mines button{min-height:0}
+  .privacyline{flex-wrap:wrap;text-align:center}
+}
+@media(max-width:360px){
+  .scores{gap:5px}
+  .scores span{padding:7px 6px;font-size:8px}
+  .scores b{font-size:14px}
+  .scores button{padding:0 8px;font-size:10px}
+  .gamebox{padding:9px}
+  .tip{font-size:11px}
+  .arrows{gap:7px}
+  .arrows button{width:44px;height:44px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  header{position:relative;height:54px}
+  .playpage{padding-top:14px;padding-bottom:24px}
+  .back{margin-bottom:10px}
+  .playtitle{margin:8px 0 14px}
+  .playtitle>span{width:44px;height:44px;border-radius:12px}
+  .gamebox{max-width:min(760px,100%);padding:12px}
+  .scores{margin-bottom:10px}
+  .tip{margin-top:9px}
+  .hero{min-height:0;padding-top:28px;padding-bottom:22px}
+  .heroart{height:190px}
+}
+@media(min-width:721px) and (max-width:1100px){
+  .playpage{padding-left:28px;padding-right:28px}
+  .gamebox{max-width:620px}
+}
+@media(prefers-reduced-motion:reduce){.gamebox button{transition:none!important}}
