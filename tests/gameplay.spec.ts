@@ -380,7 +380,7 @@ test('Flying Bird responds to tap and keyboard flap controls', async ({ page }) 
 
 test('Bubble Shooter records a launched bubble and increments shots', async ({ page }) => {
   await openGame(page, /Bubble Shooter/i);
-  await page.getByRole('button', { name: 'Shoot into column 1' }).click();
+  await page.getByRole('button', { name: 'Shoot into column 1' }).first().click();
   await expect(page.getByText('SHOTS 1')).toBeVisible();
 });
 
