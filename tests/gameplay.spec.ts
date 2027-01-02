@@ -290,9 +290,9 @@ test('Tic-Tac-Toe restores its board and current player after refresh', async ({
 test('Minesweeper restores revealed cells after refresh', async ({ page }) => {
   await openGame(page, /Minesweeper/i);
   await page.locator('.mines button').first().click();
-  await expect.poll(async () => page.locator('.mines button.open').count()).toBeGreaterThan(0);
-  const opened = await page.locator('.mines button.open').count();
+  await expect.poll(async () => page.locator('.mines button.revealed').count()).toBeGreaterThan(0);
+  const opened = await page.locator('.mines button.revealed').count();
   await page.reload();
   await page.getByRole('button', { name: /Minesweeper/i }).click();
-  await expect(page.locator('.mines button.open')).toHaveCount(opened);
+  await expect(page.locator('.mines button.revealed')).toHaveCount(opened);
 });
