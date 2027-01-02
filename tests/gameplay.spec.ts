@@ -60,3 +60,53 @@ test('Merge Numbers starts with a legal adjacent merge and scores it', async ({ 
   await page.getByRole('button', { name: /Restart/ }).click();
   await expect(page.locator('.scores b')).toHaveText('0');
 });
+
+
+test('Ball Sort starts with an empty tube and supports undo', async ({ page }) => {
+  await openGame(page, /Ball Sort/i);
+  const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
+  await expect(tubes).toHaveCount(5);
+  let emptyIndex = -1;
+  for (let i = 0; i < 5; i++) {
+    if (await tubes.nth(i).locator('span').count() === 0) emptyIndex = i;
+  }
+  expect(emptyIndex).toBeGreaterThanOrEqual(0);
+  await tubes.nth(emptyIndex === 0 ? 1 : 0).click();
+  await tubes.nth(emptyIndex).click();
+  await expect(page.locator('.scores')).toContainText('MOVES 1');
+  await page.getByRole('button', { name: 'Undo move' }).click();
+  await expect(page.locator('.scores')).toContainText('MOVES 0');
+});
+
+test('Minesweeper caps flags at the mine count', async ({ page }) => {
+  await openGame(page, /Minesweeper/i);
+  await page.getByRole('button', { name: 'Flag mode' }).click();
+  const cells = page.locator('.mines button');
+  for (let i = 0; i < 11; i++) await cells.nth(i).click();
+  await expect(page.locator('.scores')).toContainText('FLAGS 10/10');
+  await expect(page.locator('.scores')).toContainText('MINES LEFT 0');
+});
+
+test('Sudoku rejects a digit that conflicts with a given row value', async ({ page }) => {
+  await openGame(page, /Sudoku/i);
+  await page.getByRole('button', { name: 'Cell 1,3 empty' }).click();
+  await page.getByRole('button', { name: '5', exact: true }).click();
+  await expect(page.getByText(/conflicts with this row/i)).toBeVisible();
+});
+
+test('Memory Match restart cancels the previous mismatch timer', async ({ page }) => {
+  await openGame(page, /Memory Match/i);
+  const cards = page.locator('.memory button');
+  await cards.nth(0).click();
+  await cards.nth(1).click();
+  await page.getByRole('button', { name: 'Restart' }).click();
+  await cards.nth(0).click();
+  await page.waitForTimeout(900);
+  await expect(page.locator('.memory button.face.up')).toHaveCount(1);
+});
+
+test('Match 3 displays its score target and move budget', async ({ page }) => {
+  await openGame(page, /Match 3 Puzzle/i);
+  await expect(page.getByText('SWAPS 0/25')).toBeVisible();
+  await expect(page.getByText('TARGET 1,000')).toBeVisible();
+});
