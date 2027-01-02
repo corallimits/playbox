@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 
 type Disc = 'R' | 'Y' | null;
@@ -29,11 +29,24 @@ function getWinner(board: Board): { player: Disc; cells: number[] } | null {
   return null;
 }
 
+const SAVE_KEY='playbox:connect-four:v1';
+function loadSaved():{board:Board;turn:'R'|'Y'}|null {
+  try {
+    const raw=window.localStorage.getItem(SAVE_KEY);if(!raw)return null;
+    const value=JSON.parse(raw);
+    if(value?.version!==1||!Array.isArray(value.board)||value.board.length!==ROWS*COLS||
+      !value.board.every((disc:unknown)=>disc===null||disc==='R'||disc==='Y')||
+      (value.turn!=='R'&&value.turn!=='Y'))return null;
+    return {board:value.board,turn:value.turn};
+  } catch { return null; }
+}
 export default function ConnectFour() {
-  const [board, setBoard] = useState<Board>(emptyBoard);
-  const [turn, setTurn] = useState<'R' | 'Y'>('R');
-  const [winner, setWinner] = useState<{ player: Disc; cells: number[] } | null>(null);
-  const [draw, setDraw] = useState(false);
+  const [board, setBoard] = useState<Board>(()=>loadSaved()?.board??emptyBoard());
+  const [turn, setTurn] = useState<'R' | 'Y'>(()=>loadSaved()?.turn??'R');
+  const [winner, setWinner] = useState<{ player: Disc; cells: number[] } | null>(()=>getWinner(loadSaved()?.board??emptyBoard()));
+  const [draw, setDraw] = useState(()=>{const saved=loadSaved()?.board;return !!saved&&saved.every(Boolean)&&!getWinner(saved)});
+
+  useEffect(()=>{try{window.localStorage.setItem(SAVE_KEY,JSON.stringify({version:1,board,turn}))}catch{/* Storage is optional; keep the game playable. */}},[board,turn]);
 
   function drop(col: number) {
     if (winner || draw) return;
