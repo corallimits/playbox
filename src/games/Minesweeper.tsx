@@ -5,10 +5,22 @@ const SIZE = 9;
 const MINE_COUNT = 10;
 type Cell = { mine: boolean; open: boolean; flag: boolean };
 
-function makeBoard(): Cell[] {
-  const ids = new Set<number>();
-  while (ids.size < MINE_COUNT) ids.add(Math.floor(Math.random() * SIZE * SIZE));
-  return Array.from({ length: SIZE * SIZE }, (_, i) => ({ mine: ids.has(i), open: false, flag: false }));
+function makeBoard(safeIndex?: number): Cell[] {
+  const safe = new Set<number>();
+  if (safeIndex !== undefined) {
+    const sx = safeIndex % SIZE, sy = Math.floor(safeIndex / SIZE);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const x = sx + dx, y = sy + dy;
+      if (x >= 0 && x < SIZE && y >= 0 && y < SIZE) safe.add(y * SIZE + x);
+    }
+  }
+  const candidates = Array.from({ length: SIZE * SIZE }, (_, i) => i).filter(i => !safe.has(i));
+  for (let i = candidates.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [candidates[i], candidates[j]] = [candidates[j], candidates[i]];
+  }
+  const mines = new Set(candidates.slice(0, MINE_COUNT));
+  return Array.from({ length: SIZE * SIZE }, (_, i) => ({ mine: mines.has(i), open: false, flag: false }));
 }
 
 export default function Minesweeper() {
