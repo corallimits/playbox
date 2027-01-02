@@ -186,26 +186,47 @@ function Doodle(){
  </Frame>
 }
 function Match3(){
- const make=()=>Array.from({length:36},()=>rand(5));
- const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0);
- function findMatches(board:number[]){
-  const found=new Set<number>();  for(let r=0;r<6;r++)for(let c=0;c<6;c++){
-   const k=r*6+c;
-   if(c<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){let end=c+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;for(let x=c;x<=end;x++)found.add(r*6+x)}
-   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){let end=r+2;while(end+1<6&&board[(end+1)*6+c]===board[k])end++;for(let y=r;y<=end;y++)found.add(y*6+c)}
-  }return found;
- }
+ const findMatches=(board:number[])=>{
+  const found=new Set<number>();
+  for(let r=0;r<6;r++)for(let col=0;col<6;col++){
+   const k=r*6+col;
+   if(col<4&&board[k]>=0&&board[k]===board[k+1]&&board[k]===board[k+2]){let end=col+2;while(end+1<6&&board[r*6+end+1]===board[k])end++;for(let x=col;x<=end;x++)found.add(r*6+x)}
+   if(r<4&&board[k]>=0&&board[k]===board[k+6]&&board[k]===board[k+12]){let end=r+2;while(end+1<6&&board[(end+1)*6+col]===board[k])end++;for(let y=r;y<=end;y++)found.add(y*6+col)}
+  }
+  return found;
+ };
+ const hasMove=(board:number[])=>{
+  for(let i=0;i<36;i++)for(const j of [i%6<5?i+1:-1,i<30?i+6:-1])if(j>=0){const next=[...board];[next[i],next[j]]=[next[j],next[i]];if(findMatches(next).size)return true}
+  return false;
+ };
+ const make=()=>{for(let tries=0;tries<200;tries++){const board=Array.from({length:36},()=>rand(5));if(!findMatches(board).size&&hasMove(board))return board}return Array.from({length:36},(_,i)=>Math.floor(i/6)%5)};
+ const [b,B]=useState(make),[sel,S]=useState<number|null>(null),[score,Q]=useState(0),[moves,M]=useState(0),[notice,N]=useState(''),[status,Z]=useState<'playing'|'won'|'lost'>('playing');
  function choose(i:number){
-  if(sel===null){S(i);return}if(sel===i){S(null);return}
+  if(status!=='playing')return;
+  if(sel===null){S(i);return}
+  if(sel===i){S(null);return}
   if(Math.abs(Math.floor(sel/6)-Math.floor(i/6))+Math.abs(sel%6-i%6)!==1){S(i);return}
-  const n=[...b];[n[sel],n[i]]=[n[i],n[sel]];let cleared=findMatches(n);
-  if(!cleared.size){S(null);return}
+  const next=[...b];[next[sel],next[i]]=[next[i],next[sel]];
+  let cleared=findMatches(next);
+  if(!cleared.size){S(null);N('No match formed. Try a different adjacent gem.');return}
   let gained=0,rounds=0;
-  while(cleared.size&&rounds<20){gained+=cleared.size*10;cleared.forEach(k=>n[k]=-1);
-   for(let c=0;c<6;c++){const remaining:number[]=[];for(let r=5;r>=0;r--)if(n[r*6+c]>=0)remaining.push(n[r*6+c]);for(let r=5;r>=0;r--)n[r*6+c]=remaining[5-r]??rand(5)}   cleared=findMatches(n);rounds++;
-  }B(n);Q(v=>v+gained);S(null);
+  while(cleared.size&&rounds<20){
+   gained+=cleared.size*10;cleared.forEach(k=>next[k]=-1);
+   for(let col=0;col<6;col++){const remaining:number[]=[];for(let row=5;row>=0;row--)if(next[row*6+col]>=0)remaining.push(next[row*6+col]);for(let row=5;row>=0;row--)next[row*6+col]=remaining[5-row]??rand(5)}
+   cleared=findMatches(next);rounds++;
+  }
+  const newScore=score+gained,newMoves=moves+1;
+  if(!hasMove(next)){B(make());N('No legal swaps remained, so the board was refreshed.')}else{B(next);N('')}
+  Q(newScore);M(newMoves);S(null);
+  if(newScore>=1000)Z('won');else if(newMoves>=25)Z('lost');
  }
- return <Frame score={score} restart={()=>{B(make());S(null);Q(0)}} tip="Select a gem, then an adjacent gem to swap. Only swaps that create a match score; cleared gems fall and new gems refill the board."><div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div></Frame>
+ return <Frame score={score} restart={()=>{B(make());S(null);Q(0);M(0);N('');Z('playing')}} tip="Swap adjacent gems to make a line of 3 or more. Matches clear, gems fall and cascades score bonus points. Reach 1,000 points within 25 valid swaps.">
+ <div style={{display:'flex',justifyContent:'space-between',maxWidth:360,margin:'0 auto',color:'#b9c5df',fontSize:12}}><b>SWAPS {moves}/25</b><b>TARGET 1,000</b></div>
+ <div style={{...gridStyle,gridTemplateColumns:'repeat(6,1fr)',maxWidth:360}}>{b.map((v,i)=><button key={i} disabled={status!=='playing'} onClick={()=>choose(i)} aria-label={'Gem '+(i+1)} style={{aspectRatio:'1',borderRadius:10,border:sel===i?'3px solid white':'1px solid #ffffff20',background:palette[v],fontSize:20}}>◆</button>)}</div>
+ {notice&&<p className="tip">{notice}</p>}
+ {status==='won'&&<p className="win">Target reached! You scored {score} points in {moves} swaps.</p>}
+ {status==='lost'&&<p className="win">Out of swaps. Final score: {score}. Restart to try again.</p>}
+ </Frame>
 }
 function WaterSort(){
  const make=()=>{
@@ -227,6 +248,7 @@ function WaterSort(){
    const [from,to]=moves[rand(moves.length)],next=tubes.map(t=>[...t]);
    next[to].push(next[from].pop()!);tubes=next;previous=[from,to];
   }
+  const empty=tubes.findIndex(t=>t.length===0);if(empty>=0&&empty!==4){const temp=tubes[4];tubes[4]=tubes[empty];tubes[empty]=temp;}
   return tubes;
  };const [t,T]=useState(make),[sel,S]=useState<number|null>(null),[moves,M]=useState(0);const won=t.every(x=>!x.length||(x.length===4&&x.every(v=>v===x[0])));function choose(i:number){if(won)return;if(sel===null){if(t[i].length)S(i);return}if(sel===i){S(null);return}const n=t.map(x=>[...x]),v=n[sel][n[sel].length-1];if(v!==undefined&&n[i].length<4&&(!n[i].length||n[i][n[i].length-1]===v)){n[sel].pop();n[i].push(v);T(n);M(m=>m+1)}S(null)}return <Frame score={moves} restart={()=>{T(make());S(null);M(0)}} tip="Move the top layer between tubes. You can pour onto the same colour or into an empty tube."><div style={{display:'flex',justifyContent:'center',gap:10,flexWrap:'wrap',padding:22}}>{t.map((tube,i)=><button key={i} onClick={()=>choose(i)} style={{width:48,height:150,display:'flex',flexDirection:'column-reverse',gap:3,padding:4,border:'2px solid '+(sel===i?'#fff':'#8b9bb8'),borderTop:0,borderRadius:'0 0 12px 12px',background:'#17243d'}}>{tube.map((v,j)=><span key={j} style={{height:32,borderRadius:5,background:palette[v]}}/>)}</button>)}</div>{won&&<p className="win">All water sorted!</p>}</Frame>}
 function Merge(){
