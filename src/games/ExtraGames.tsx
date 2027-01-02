@@ -10,7 +10,21 @@ const gridStyle:React.CSSProperties={display:'grid',gap:5,margin:'16px auto',wid
 function Frame({children,score,restart,tip}:{children:React.ReactNode;score?:number;restart:()=>void;tip:string}) {
  return <div className="gamebox"><div className="scores"><span>SCORE <b>{score??0}</b></span><button onClick={restart}><RotateCcw size={15}/> Restart</button></div>{children}<p className="tip">{tip}</p></div>;
 }
-function ColorSwitch(){const colors=['#ff6482','#70c8ff','#ffd166','#8ee0b2'];const [idx,S]=useState(0),[target,T]=useState(1),[score,Q]=useState(0),[over,O]=useState(false);function tap(){if(over)return;if(idx===target){Q(v=>v+1);T(rand(4));S(rand(4))}else O(true)}return <Frame score={score} restart={()=>{S(0);T(1);Q(0);O(false)}} tip="Rotate your ring until it matches the target, then tap to score."><div style={{display:'grid',placeItems:'center',gap:16,padding:25}}><div style={{fontSize:12,color:'#aab4cf'}}>MATCH THIS COLOUR</div><div style={{width:42,height:42,borderRadius:50,background:colors[target],boxShadow:'0 0 30px '+colors[target]}}/><button onClick={tap} style={{width:150,height:150,borderRadius:'50%',border:'13px solid '+colors[idx],background:'#17223c',color:'#fff',fontSize:30,fontWeight:900}}>TAP</button><div style={{display:'flex',gap:8}}><button style={btn} onClick={()=>S(v=>(v+3)%4)}>Rotate left</button><button style={btn} onClick={()=>S(v=>(v+1)%4)}>Rotate right</button></div>{over&&<b className="win">Wrong colour. Score: {score}</b>}</div></Frame>}
+function ColorSwitch(){
+ const colors=['#ff6482','#70c8ff','#ffd166','#8ee0b2'];
+ const [idx,S]=useState(0),[target,T]=useState(1),[score,Q]=useState(0),[over,O]=useState(false),[streak,H]=useState(0);
+ function rotate(step:number){if(!over)S(v=>(v+step+4)%4)}
+ function tap(){if(over)return;if(idx===target){const n=score+1;Q(n);H(n);T(v=>(v+1+rand(3))%4);S(v=>(v+1+rand(3))%4)}else O(true)}
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();rotate(-1)}else if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();rotate(1)}else if(e.code==='Space'){e.preventDefault();tap()}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[over,idx,target,score]);
+ return <Frame score={score} restart={()=>{S(0);T(1);Q(0);H(0);O(false)}} tip="Rotate with left/right or A/D, then tap or press Space when your ring matches the target. The target changes after every correct match.">
+ <div style={{display:'grid',placeItems:'center',gap:16,padding:25}}>
+ <div style={{fontSize:12,color:'#aab4cf'}}>MATCH THIS COLOUR · STREAK {streak}</div>
+ <div style={{width:42,height:42,borderRadius:50,background:colors[target],boxShadow:'0 0 30px '+colors[target]}}/>
+ <button onClick={tap} disabled={over} style={{width:150,height:150,borderRadius:'50%',border:'13px solid '+colors[idx],background:'#17223c',color:'#fff',fontSize:30,fontWeight:900}}>TAP</button>
+ <div style={{display:'flex',gap:8}}><button style={btn} onClick={()=>rotate(-1)} disabled={over}>Rotate left</button><button style={btn} onClick={()=>rotate(1)} disabled={over}>Rotate right</button></div>
+ {over&&<b className="win">Wrong colour. Score: {score}</b>}
+ </div></Frame>
+}
 function Helix(){
  const [floor,F]=useState(0),[angle,A]=useState(0),[score,Q]=useState(0),[dead,D]=useState(false),[best,B]=useState(()=>Number(localStorage.getItem('playbox-best-helix-jump')||0));
  const gap=(floor*3+1)%4;
@@ -50,13 +64,14 @@ function FruitSlice(){
 function Tower(){
  const [width,W]=useState(72),[offset,X]=useState(14),[dir,D]=useState(1),[score,Q]=useState(0),[over,O]=useState(false);
  const [stack,S]=useState([{x:14,w:72}]);
- useEffect(()=>{if(over)return;const t=window.setInterval(()=>{X(x=>{const max=100-width,n=x+dir*1.5;if(n<0||n>max){D(-dir);return Math.max(0,Math.min(max,n))}return n})},35);return()=>window.clearInterval(t)},[dir,width,over]);
- function drop(){if(over)return;const previous=stack[stack.length-1];const left=Math.max(offset,previous.x),right=Math.min(offset+width,previous.x+previous.w),overlap=right-left;if(overlap<8){O(true);return}const nextWidth=overlap;S(v=>[...v,{x:left,w:nextWidth}]);W(nextWidth);X(0);D(1);Q(v=>v+1)}
- return <Frame score={score} restart={()=>{W(72);X(14);D(1);Q(0);O(false);S([{x:14,w:72}])}} tip="Drop the moving block so it overlaps the block below. Overhang is trimmed; a miss ends the run.">
+ const speed=Math.min(4.8,1.5+score*.12);
+ useEffect(()=>{if(over)return;const t=window.setInterval(()=>{X(x=>{const max=100-width,n=x+dir*speed;if(n<0||n>max){D(v=>-v);return Math.max(0,Math.min(max,n))}return n})},25);return()=>window.clearInterval(t)},[dir,width,over,speed]);
+ function drop(){if(over)return;const previous=stack[stack.length-1],left=Math.max(offset,previous.x),right=Math.min(offset+width,previous.x+previous.w),overlap=right-left;if(overlap<8){O(true);return}const nextWidth=overlap;S(v=>[...v,{x:left,w:nextWidth}]);W(nextWidth);X(0);D(1);Q(v=>v+1)}
+ return <Frame score={score} restart={()=>{W(72);X(14);D(1);Q(0);O(false);S([{x:14,w:72}])}} tip="Drop the moving block so it overlaps the block below. Overhang is trimmed and the block moves faster after each successful level.">
  <div style={{height:250,position:'relative',maxWidth:360,margin:'14px auto',borderBottom:'2px solid #647493',background:'linear-gradient(180deg,#18243d,#202d49)',borderRadius:12,overflow:'hidden'}}>
- {stack.map((p,i)=><div key={i} style={{position:'absolute',bottom:10+i*17,left:p.x+'%',width:p.w+'%',height:15,borderRadius:4,background:palette[i%palette.length],boxShadow:'inset 0 2px #ffffff45,0 3px 8px #0004'}}/>)}
+ {stack.map((p,i)=><div key={i} style={{position:'absolute',bottom:10+i*17,left:p.x+'%',width:p.w+'%',height:15,borderRadius:4,background:palette[i%palette.length],boxShadow:'inset 0 2px #ffffff45,0 3px 8px #0004'}}/> )}
  {!over&&<div style={{position:'absolute',bottom:10+stack.length*17,left:offset+'%',width:width+'%',height:15,borderRadius:4,background:'#b6a5ff',boxShadow:'0 0 16px #a997ff77'}}/>}
- <div style={{position:'absolute',top:10,left:12,color:'#b8c4df',fontSize:11}}>LEVEL {score+1}</div>
+ <div style={{position:'absolute',top:10,left:12,color:'#b8c4df',fontSize:11}}>LEVEL {score+1} · SPEED {speed.toFixed(1)}</div>
  </div><div style={{textAlign:'center'}}><button className="action" onClick={drop} disabled={over}>Drop block</button>{over&&<p className="win">Tower toppled at level {score+1}. Try again.</p>}</div></Frame>
 }
 function Parking(){type Car={id:string;axis:'h'|'v';x:number;y:number;len:number;color:string};const initial:Car[]=[{id:'YOU',axis:'h',x:0,y:2,len:2,color:'#ef6868'},{id:'A',axis:'v',x:2,y:0,len:2,color:'#6ba5e8'},{id:'B',axis:'v',x:4,y:1,len:2,color:'#d8a65c'},{id:'C',axis:'h',x:1,y:5,len:2,color:'#8bc89b'},{id:'D',axis:'h',x:3,y:4,len:2,color:'#b28de8'},{id:'E',axis:'v',x:0,y:4,len:2,color:'#d887ad'}];const [cars,C]=useState(initial),[sel,S]=useState('YOU'),[moves,M]=useState(0),[won,W]=useState(false);function move(delta:number){if(won)return;const car=cars.find(c=>c.id===sel)!;const x=car.x+(car.axis==='h'?delta:0),y=car.y+(car.axis==='v'?delta:0);if(x<0||y<0||x+(car.axis==='h'?car.len:1)>6||y+(car.axis==='v'?car.len:1)>6)return;const occupied=(xx:number,yy:number)=>cars.some(c=>c.id!==sel&&xx>=c.x&&xx<c.x+(c.axis==='h'?c.len:1)&&yy>=c.y&&yy<c.y+(c.axis==='v'?c.len:1));for(let i=0;i<car.len;i++)if(occupied(x+(car.axis==='h'?i:0),y+(car.axis==='v'?i:0)))return;const next=cars.map(c=>c.id===sel?{...c,x,y}:c);C(next);M(v=>v+1);if(next[0].x>=4)W(true)}return <Frame score={moves} restart={()=>{C(initial);S('YOU');M(0);W(false)}} tip="Select a vehicle, then slide it one square at a time. Clear the red car's lane to the right exit."><div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:3,width:'min(100%,360px)',margin:'15px auto',padding:7,background:'#344565',borderRadius:12}}>{Array.from({length:36},(_,i)=>{const x=i%6,y=Math.floor(i/6),car=cars.find(c=>x>=c.x&&x<c.x+(c.axis==='h'?c.len:1)&&y>=c.y&&y<c.y+(c.axis==='v'?c.len:1));return <button key={i} onClick={()=>car&&S(car.id)} style={{height:48,padding:0,border:car?'2px solid '+(sel===car.id?'#fff':'#ffffff30'):'1px solid #ffffff09',borderRadius:5,background:car?car.color:'#1a2741',color:'#fff',fontSize:10}}>{car?.id=== 'YOU'?'EXIT':car?.id||''}</button>})}</div><div style={{display:'flex',justifyContent:'center',gap:8}}>{[-1,1].map(d=><button key={d} style={btn} onClick={()=>move(d)}>{d<0?'Slide back':'Slide forward'}</button>)}</div>{won&&<p className="win">Exit cleared in {moves} moves.</p>}</Frame>}
@@ -208,20 +223,21 @@ function Doodle(){
  const initial=()=>({x:50,y:210,vy:0,platforms:[{x:38,y:238,w:24},{x:12,y:178,w:20},{x:62,y:120,w:20},{x:28,y:62,w:20}],height:0,over:false});
  const [game,G]=useState(initial),[dir,D]=useState(0);
  useEffect(()=>{if(game.over)return;const t=window.setInterval(()=>G(v=>{
-  if(v.over)return v;let x=v.x+dir*1.7,vy=v.vy+0.32,y=v.y+vy,platforms=v.platforms.map(p=>({...p,y:p.y+1.1})),height=v.height;
+  if(v.over)return v;
+  let x=v.x+dir*2.1,vy=v.vy+.34,y=v.y+vy,platforms=v.platforms.map(p=>({...p,y:p.y+Math.max(0.7,Math.abs(v.vy)*.08)})),height=v.height;
   if(x<0)x=100;if(x>100)x=0;
   const previous=v.y+24;
-  for(const p of platforms)if(v.vy>0&&previous<=p.y&&y+24>=p.y&&x+5>=p.x&&x-5<=p.x+p.w){y=p.y-24;vy=-8.2}
-  if(y<125){const shift=125-y;y=125;platforms=platforms.map(p=>({...p,y:p.y+shift}));height+=shift}
-  platforms=platforms.filter(p=>p.y<290);
-  while(platforms.length<5){const top=Math.min(...platforms.map(p=>p.y));platforms.push({x:rand(78),y:top-55-rand(25),w:17+rand(8)})}
+  for(const p of platforms)if(v.vy>0&&previous<=p.y&&y+24>=p.y&&x+5>=p.x&&x-5<=p.x+p.w){y=p.y-24;vy=-8.4}
+  if(y<120){const shift=120-y;y=120;platforms=platforms.map(p=>({...p,y:p.y+shift}));height+=shift}
+  platforms=platforms.filter(p=>p.y<300);
+  while(platforms.length<5){const top=Math.min(...platforms.map(p=>p.y));platforms.push({x:rand(78),y:top-58-rand(28),w:17+rand(8)})}
   return {x,y,vy,platforms,height,over:y>275};
- }),35);return()=>window.clearInterval(t)},[game.over,dir]);
- useEffect(()=>{const down=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft')D(-1);if(e.key==='ArrowRight')D(1);if(e.key===' '&&game.y>0)G(v=>({...v,vy:-8.2}))};const up=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')D(0)};window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}},[]);
- return <Frame score={Math.floor(game.height/10)} restart={()=>{G(initial());D(0)}} tip="Use left/right arrows or the buttons to steer. Land on platforms to bounce automatically and keep climbing.">
- <div style={{height:300,position:'relative',overflow:'hidden',borderRadius:12,background:'linear-gradient(#304b77,#17243e)'}}>
+ }),30);return()=>window.clearInterval(t)},[game.over,dir]);
+ useEffect(()=>{const down=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();D(e.key==='ArrowLeft'?-1:1)}};const up=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')D(0)};window.addEventListener('keydown',down);window.addEventListener('keyup',up);return()=>{window.removeEventListener('keydown',down);window.removeEventListener('keyup',up)}},[]);
+ return <Frame score={Math.floor(game.height/10)} restart={()=>{G(initial());D(0)}} tip="Hold left/right or use the on-screen controls to steer. Land on platforms to bounce automatically. Platforms scroll faster as you climb.">
+ <div onPointerMove={e=>{if(e.buttons){const r=e.currentTarget.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*100;D(x<game.x?-1:1)}}} onPointerUp={()=>D(0)} style={{height:300,position:'relative',overflow:'hidden',borderRadius:12,background:'linear-gradient(#304b77,#17243e)',touchAction:'none'}}>
  <div style={{position:'absolute',top:10,left:12,color:'#dbe5ff',fontSize:12,fontWeight:800}}>HEIGHT {Math.floor(game.height/10)} m</div>
- {game.platforms.map((p,i)=><div key={i} style={{position:'absolute',left:p.x+'%',top:p.y,width:p.w+'%',height:8,borderRadius:8,background:'#81d5ae',boxShadow:'0 3px 8px #0004'}}/>)}
+ {game.platforms.map((p,i)=><div key={i} style={{position:'absolute',left:p.x+'%',top:p.y,width:p.w+'%',height:8,borderRadius:8,background:'#81d5ae',boxShadow:'0 3px 8px #0004'}}/> )}
  <div style={{position:'absolute',left:game.x+'%',top:game.y,width:24,height:24,transform:'translateX(-50%)',borderRadius:'50%',background:'#f2d16b',border:'3px solid #fff',boxShadow:'0 0 12px #f2d16b88'}}/>
  {game.over&&<div style={{position:'absolute',inset:0,display:'grid',placeItems:'center',background:'#080e1dcc',color:'#fff',fontWeight:900}}>FALLEN — RESTART</div>}
  </div><div style={{display:'flex',justifyContent:'center',gap:10,marginTop:12}}><button style={btn} disabled={game.over} onPointerDown={()=>D(-1)} onPointerUp={()=>D(0)} onPointerLeave={()=>D(0)}>← Left</button><button style={btn} disabled={game.over} onPointerDown={()=>D(1)} onPointerUp={()=>D(0)} onPointerLeave={()=>D(0)}>Right →</button></div>
@@ -326,43 +342,44 @@ function Merge(){
  return <Frame score={score} restart={()=>{B(initial());S(null);Q(0)}} tip="Select a numbered tile, then an adjacent tile with the same value. They merge into a doubled tile. Add new tiles to keep playing."><div style={{...gridStyle,gridTemplateColumns:'repeat(4,1fr)',maxWidth:340}}>{b.map((v,i)=><button key={i} onClick={()=>choose(i)} aria-label={'Cell '+(i+1)+(v?', '+v:' empty')} style={{height:65,...btn,background:sel===i?'#a18be8':v?'#7968ba':'#1c2944',border:sel===i?'2px solid #fff':'1px solid #ffffff25',fontSize:20}}>{v||''}</button>)}</div><div style={{textAlign:'center'}}><button className="action" onClick={addTile} disabled={over||b.every(Boolean)}>Add tile</button></div>{over&&<p className="win">No adjacent matching tiles remain. Game over — score {score}.</p>}</Frame>
 }
 function Runner(){
- const [lane,L]=useState(1),[obs,O]=useState({step:2,lane:rand(3)}),[score,Q]=useState(0),[dead,D]=useState(false);
- useEffect(()=>{if(dead)return;const t=window.setInterval(()=>O(v=>{if(v.step>0)return {...v,step:v.step-1};if(lane===v.lane)D(true);else Q(s=>s+1);return {step:2,lane:rand(3)}}),520);return()=>window.clearInterval(t)},[dead,lane]);
- return <Frame score={score} restart={()=>{L(1);O({step:2,lane:rand(3)});Q(0);D(false)}} tip="Switch lanes to avoid the red barrier. The obstacle approaches in the lane shown; survive as long as possible.">
+ const [lane,L]=useState(1),[obs,O]=useState({step:3,lane:rand(3)}),[score,Q]=useState(0),[dead,D]=useState(false);
+ useEffect(()=>{const key=(e:KeyboardEvent)=>{if(dead)return;if(e.key==='ArrowLeft'||e.key==='a'){e.preventDefault();L(v=>Math.max(0,v-1))}if(e.key==='ArrowRight'||e.key==='d'){e.preventDefault();L(v=>Math.min(2,v+1))}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[dead]);
+ useEffect(()=>{if(dead)return;const t=window.setInterval(()=>O(v=>{if(v.step>0)return {...v,step:v.step-1};if(lane===v.lane){D(true);return v}Q(s=>s+1);return {step:3,lane:rand(3)}}),Math.max(190,520-score*9));return()=>window.clearInterval(t)},[dead,lane,score]);
+ return <Frame score={score} restart={()=>{L(1);O({step:3,lane:rand(3)});Q(0);D(false)}} tip="Switch lanes with left/right keys, A/D, or the lane buttons. Avoid the approaching barrier; obstacles arrive faster as your score rises.">
  <div style={{height:220,display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:8,padding:10,background:'#1a2946',borderRadius:12}}>
  {[0,1,2].map(i=><div key={i} onClick={()=>!dead&&L(i)} role="button" tabIndex={0} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();L(i)}}} style={{position:'relative',borderRadius:8,background:'#273a5b',border:lane===i?'2px solid #a997ff':'1px solid #ffffff14',cursor:'pointer'}}>
- {obs.lane===i&&<div style={{position:'absolute',top:obs.step===2?12:obs.step===1?75:145,left:5,right:5,height:26,background:'#ed6b72',borderRadius:5,boxShadow:'0 3px 10px #0005'}}/>}
+ {obs.lane===i&&<div style={{position:'absolute',top:[18,78,145,184][obs.step],left:5,right:5,height:26,background:'#ed6b72',borderRadius:5,boxShadow:'0 3px 10px #0005'}}/>}
  {lane===i&&<div style={{position:'absolute',bottom:14,left:'35%',width:'30%',height:28,borderRadius:7,background:'#85d7b2',boxShadow:'0 0 12px #85d7b288'}}/>}
  </div>)}</div><div style={{display:'flex',justifyContent:'center',gap:8,marginTop:10}}>{[0,1,2].map(i=><button key={i} style={btn} onClick={()=>L(i)} disabled={dead}>Lane {i+1}</button>)}</div>{dead&&<p className="win">You crashed. Score {score}. Restart to race again.</p>}</Frame>
 }
 function Brick(){
- const initial=()=>({x:50,y:145,vx:1.8,vy:-2.2,paddle:50,bricks:Array(18).fill(true),score:0,over:false,won:false}); const [w,W]=useState(initial);
+ const initial=()=>({x:50,y:155,vx:1.8,vy:-2.2,paddle:50,bricks:Array(18).fill(true),score:0,over:false,won:false});
+ const [w,W]=useState(initial);
  useEffect(()=>{if(w.over||w.won)return;const t=window.setInterval(()=>W(v=>{
   if(v.over||v.won)return v;
   let x=v.x+v.vx,y=v.y+v.vy,vx=v.vx,vy=v.vy,bricks=[...v.bricks],score=v.score;
   if(x<2){x=2;vx=Math.abs(vx)}else if(x>98){x=98;vx=-Math.abs(vx)}
   if(y<3){y=3;vy=Math.abs(vy)}
-  if(y>=198&&y<=216&&vy>0&&Math.abs(x-v.paddle)<16){y=204;vy=-Math.abs(vy);vx+=(x-v.paddle)*.035}
-  if(y>225)return {...v,x,y,over:true};
-  const col=Math.max(0,Math.min(5,Math.floor(x/100*6)));
-  const row=Math.floor((y-10)/21),brickTop=10+row*21;
-  const bi=row*6+col;
-  if(row>=0&&row<3&&y+6>=brickTop&&y-6<=brickTop+17&&bricks[bi]){bricks[bi]=false;score+=10;vy=-Math.abs(vy)}
-  const won=bricks.every(z=>!z);
+  const paddleTop=205,paddleHalf=10;
+  if(vy>0&&y>=paddleTop-2&&y<=paddleTop+13&&Math.abs(x-v.paddle)<=paddleHalf){y=paddleTop-2;vy=-Math.abs(vy);vx=Math.max(-4,Math.min(4,vx+(x-v.paddle)*.08))}
+  if(y>228)return {...v,x,y,over:true};
+  const col=Math.max(0,Math.min(5,Math.floor(x/100*6))),row=Math.floor((y-10)/21),brickTop=10+row*21;
+  if(row>=0&&row<3&&y>=brickTop-2&&y<=brickTop+19&&bricks[row*6+col]){bricks[row*6+col]=false;score+=10;vy=-vy}
+  const won=bricks.every(z=>!z),speed=Math.min(4.8,Math.hypot(vx,vy)+.015);
+  const scale=speed/Math.max(.001,Math.hypot(vx,vy));vx*=scale;vy*=scale;
   return {...v,x,y,vx,vy,bricks,score,over:false,won};
- }),25);return()=>window.clearInterval(t)},[w.over,w.won]);
+ }),20);return()=>window.clearInterval(t)},[w.over,w.won]);
  function reset(){W(initial())}
- function move(d:number){W(v=>({...v,paddle:Math.max(8,Math.min(92,v.paddle+d))}))}
- function pointPaddle(e:React.PointerEvent<HTMLDivElement>){const r=e.currentTarget.getBoundingClientRect();W(v=>({...v,paddle:Math.max(8,Math.min(92,(e.clientX-r.left)/r.width*100))}))}
+ function move(d:number){W(v=>({...v,paddle:Math.max(10,Math.min(90,v.paddle+d))}))}
+ function pointPaddle(e:React.PointerEvent<HTMLDivElement>){const r=e.currentTarget.getBoundingClientRect();W(v=>({...v,paddle:Math.max(10,Math.min(90,(e.clientX-r.left)/r.width*100))}))}
  useEffect(()=>{const key=(e:KeyboardEvent)=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-8:8)}};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[]);
- return <Frame score={w.score} restart={reset} tip="Move the paddle with arrow keys, the buttons, or drag across the play area. Clear all 18 bricks to win.">
+ return <Frame score={w.score} restart={reset} tip="Move the paddle with arrow keys, buttons, or drag on the playfield. The ball accelerates slightly after every brick. Clear all 18 bricks to win.">
  <div onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);pointPaddle(e)}} onPointerMove={e=>{if(e.buttons===1)pointPaddle(e)}} style={{height:230,position:'relative',background:'#17243e',borderRadius:12,overflow:'hidden',touchAction:'none'}}>
  <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:4,padding:10}}>{w.bricks.map((on,i)=><div key={i} style={{height:17,borderRadius:3,background:on?palette[i%palette.length]:'transparent',boxShadow:on?'inset 0 2px #ffffff55,0 2px 5px #0003':'none'}}/>)}</div>
  <div style={{position:'absolute',left:w.x+'%',top:w.y,width:12,height:12,transform:'translate(-50%,-50%)',borderRadius:'50%',background:'#fff',boxShadow:'0 0 10px #ffffff99'}}/>
  <div style={{position:'absolute',bottom:10,left:w.paddle+'%',width:62,height:10,transform:'translateX(-50%)',borderRadius:8,background:'#a997ff',boxShadow:'0 0 12px #a997ff77'}}/>
  <div style={{position:'absolute',top:4,right:9,color:'#dce5ff',fontSize:10}}>BRICKS {w.bricks.filter(Boolean).length}</div>
- </div>
- <div style={{display:'flex',justifyContent:'center',gap:10,marginTop:12}}><button style={btn} onClick={()=>move(-9)} aria-label="Move paddle left"><ArrowLeft/></button><button style={btn} onClick={()=>move(9)} aria-label="Move paddle right"><ArrowRight/></button></div>
+ </div><div style={{display:'flex',justifyContent:'center',gap:10,marginTop:12}}><button style={btn} onClick={()=>move(-9)} aria-label="Move paddle left"><ArrowLeft/></button><button style={btn} onClick={()=>move(9)} aria-label="Move paddle right"><ArrowRight/></button></div>
  {w.over&&<p className="win">Ball lost. Score {w.score}. Restart to try again.</p>}{w.won&&<p className="win">All bricks cleared. You win!</p>}
  </Frame>
 }
