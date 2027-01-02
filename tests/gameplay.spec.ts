@@ -62,7 +62,7 @@ test('Merge Numbers starts with a legal adjacent merge and scores it', async ({ 
 });
 
 
-test('Ball Sort starts with an empty tube and supports undo', async ({ page }) => {
+test('Ball Sort starts with a legal move and supports undo', async ({ page }) => {
   await openGame(page, /Ball Sort/i);
   const tubes = page.locator('.gamebox button[aria-label^="Tube"]');
   await expect(tubes).toHaveCount(5);
