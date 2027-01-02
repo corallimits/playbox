@@ -28,15 +28,15 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 | 7 | Parking Jam | Vehicle selection and one-cell sliding work; puzzle is small and controls are button-based rather than drag. | P2 |
 | 8 | One Line | Fixed route puzzle; path is entered by tapping nodes rather than drawing/dragging. | P2 |
 | 9 | Flying Bird | Has timed motion, pipe gaps and collision detection. Needs playtesting for difficulty and touch feel. | P2 |
-| 10 | Bubble Shooter | Added column-directed bubble launches, matching-group clears and win/loss feedback. Still a simplified column launcher, not full trajectory aiming/ceiling physics. | Improved in audit branch |
-| 11 | Knife Hit | Target is static; collision compares raw angles and misses wraparound neighbours near 0°/360°. | P1 |
+| 10 | Bubble Shooter | Added column-directed bubble launches, matching-group clears and win/loss feedback. Still a simplified column launcher, not full trajectory aiming/ceiling physics or unsupported-bubble drops. | Improved in audit branch |
+| 11 | Knife Hit | Collision now uses circular angular distance across 0°/360° and random throw angles. Rotating-target animation and difficulty progression remain. | Improved in audit branch |
 | 12 | Memory Match | Matching and move counter work; delayed timeout should be checked around rapid restart/unmount. | P2 |
 | 13 | Sudoku | Validity checks rows/columns/boxes; fixed puzzle and number-pad controls, but no notes, hints or keyboard entry. | P2 |
 | 14 | Tic-Tac-Toe | Two-player turns and win/draw detection are implemented. | P2 |
 | 15 | Connect Four | Gravity, four-in-a-row and draw detection are implemented. | P2 |
 | 16 | Block Blast | Three-shape sequence remains, but now checks whether the next shape has any legal placement and ends the round when none exists. | Improved in audit branch |
 | 17 | Word Search | Very small 4×4 grid; original selection allowed arbitrary letter order. This audit branch now requires adjacent sequential selection and reports completion. | Fixed in audit branch |
-| 18 | Mahjong Solitaire | Any identical pair can be removed; no tile layers or blocked/open-tile rules, so it is not Mahjong Solitaire yet. | P1 |
+| 18 | Mahjong Solitaire | Matching pairs now require at least one open horizontal side. The 4×4 board still has no stacked layers, so this is a simplified open-pair variant. | Improved in audit branch |
 | 19 | Minesweeper | First click is protected, flood reveal and win/loss states exist. Flag limit and full desktop/mobile QA remain. | P2 |
 | 20 | Snake Game | Keyboard, swipe, directional buttons, food and collision states exist. Needs touch/browser testing. | P2 |
 | 21 | Doodle Jump | Added gravity, bounce velocity, moving platforms, horizontal steering, keyboard/buttons, scrolling height and fall loss. Needs hands-on physics tuning. | Improved in audit branch |
@@ -61,6 +61,9 @@ All 30 catalogue entries route to a game component, but "opens" does not mean "c
 - **Fruit Slice:** Added timed target waves, swipe/tap slicing, missed-fruit lives and bomb loss.
 - **Bubble Shooter:** Added a next-bubble launcher, column shots, connected-group clearing and end states.
 - **Block Blast:** Added legal-placement detection and a no-moves game-over state.
+- **Bubble Shooter:** Added a column launcher and matching-group clearing with board completion/failure feedback; unsupported-bubble gravity and true projectile aiming remain out of scope for this pass.
+- **Mahjong:** Added horizontal open-side selection rules for matching pairs.
+- **Knife Hit:** Fixed angle-wrap collision checks and uses continuous random throw angles.
 
 ## Verification status
 
